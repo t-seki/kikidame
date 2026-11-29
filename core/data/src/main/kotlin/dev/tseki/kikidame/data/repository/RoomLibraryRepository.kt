@@ -1,5 +1,6 @@
 package dev.tseki.kikidame.data.repository
 import dev.tseki.kikidame.data.db.EpisodeDao
+import dev.tseki.kikidame.data.db.EpisodeRow
 import dev.tseki.kikidame.data.db.LocalFileDao
 import dev.tseki.kikidame.data.db.ProgramDao
 import dev.tseki.kikidame.data.db.toDomain
@@ -39,8 +40,13 @@ class RoomLibraryRepository @Inject constructor(
     override suspend fun getEpisode(episodeId: EpisodeId): EpisodeWithState? =
         episodeDao.findById(episodeId.value)?.toDomain()
     override suspend fun getPlayableEpisodes(programId: ProgramId): List<EpisodeWithState> =
-        episodeDao.listByProgram(programId.value)
-            .map { it.toDomain() }
+        episodeDao.listByProgram(programId.value).toPlayableEpisodes()
+
+    override fun observePlayableEpisodes(programId: ProgramId): Flow<List<EpisodeWithState>> =
+        episodeDao.observeByProgram(programId.value).map { it.toPlayableEpisodes() }
+
+    private fun List<EpisodeRow>.toPlayableEpisodes(): List<EpisodeWithState> =
+        map { it.toDomain() }
             .filter { it.isPlayable }
             .sortedWith(compareBy(EpisodeOrder) { it.episode })
     // 「聴き始めている」の閾値は PlaybackRules から取り、SQL にバインドして LIMIT の前に絞る（Kotlin 側で絞り直すと

@@ -52,6 +52,8 @@ interface LibraryRepository {
     suspend fun getEpisode(episodeId: EpisodeId): EpisodeWithState?
     /** 連続再生用。[EpisodeOrder] の順（古い順）で、手元にあるものだけ。 */
     suspend fun getPlayableEpisodes(programId: ProgramId): List<EpisodeWithState>
+    /** [getPlayableEpisodes] の購読。絞り方と並べ方は同じ。再生中のキューの追従が使う。 */
+    fun observePlayableEpisodes(programId: ProgramId): Flow<List<EpisodeWithState>>
     /**
      * 「続きから」の各回: 手元にあり（[EpisodeWithState.isPlayable]）、再生済みでなく、聴き始めている
      * （[PlaybackRules.isNotStarted] が false）各回を、[PlaybackState.updatedAt] の新しい順に [limit] 件まで。

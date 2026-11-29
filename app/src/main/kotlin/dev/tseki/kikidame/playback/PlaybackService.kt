@@ -72,6 +72,7 @@ class PlaybackService : MediaLibraryService() {
     private var noisyReceiver: BroadcastReceiver? = null
     private var nowPlayingListener: Player.Listener? = null
     private var episodeImageAttacher: EpisodeImageAttacher? = null
+    private var queueFollower: QueueFollower? = null
     private var speedJob: Job? = null
     private var sleepTimerRunner: SleepTimerRunner? = null
     private lateinit var browseTree: BrowseTree
@@ -162,6 +163,8 @@ class PlaybackService : MediaLibraryService() {
         nowPlayingListener = nowPlaying.listener(player, scope).also(player::addListener)
         // 回の画像: 聴く回に替わるたび、埋め込み画像（無ければ番組の画像）を現在の項目に載せる
         episodeImageAttacher = EpisodeImageAttacher(player, scope, episodeImage::load).also { it.attach() }
+        // キューの追従: 聴いている回の番組の手元の回の増減を映す。どの入口（再生画面・Auto・再開）で積んだキューにも効く
+        queueFollower = QueueFollower(player, libraryRepository, scope).also { it.attach() }
         player.addListener(errorListener)
         // 倍速: アプリ全体で 1 つ。設定が変われば即反映。ピッチは変えない
         speedJob = scope.launch { settings.playbackSpeed.collect { speed -> player.setPlaybackSpeed(speed) } }
@@ -181,6 +184,7 @@ class PlaybackService : MediaLibraryService() {
         speedJob?.cancel()
         sleepTimerRunner?.detach()
         episodeImageAttacher?.detach()
+        queueFollower?.detach()
         positionPersister?.detach()
         resumeOnTransition?.detach()
         sharePusher?.detach()
