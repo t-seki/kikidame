@@ -47,10 +47,14 @@ class EpisodeDownloader @Inject constructor(
     private val source: SourceGateway,
     private val queue: DownloadQueue,
 ) {
-    /** [isNowPlaying] は、その回が聴いている回か（差し替えを落とし終えた時点で見る）。 */
+    /**
+     * [isNowPlaying] は、その回が聴いている回か（差し替えを落とし終えた時点で見る）。[isAppInForeground] は、アプリが前面にあるか
+     * （落とし終えた時点で見る。前面にある間に落ち終えた回は、ダウンロードの通知に数えない。差し替えはいつも数えない）。
+     */
     suspend fun download(
         item: EpisodeWithState,
         isNowPlaying: (EpisodeId) -> Boolean = { false },
+        isAppInForeground: () -> Boolean = { false },
         onProgress: suspend (downloaded: Long, total: Long?) -> Unit = { _, _ -> },
     ): DownloadOutcome {
         if (item.localFile?.replacing == true) return replace(item, isNowPlaying, onProgress)
@@ -96,7 +100,7 @@ class EpisodeDownloader @Inject constructor(
                         throw IOException("incomplete: $written of $total bytes")
                     }
                     if (!part.renameTo(target)) throw IOException("rename failed: ${part.name}")
-                    queue.markDone(episodeId, target.absolutePath, target.length())
+                    queue.markDone(episodeId, target.absolutePath, target.length()) { !isAppInForeground() }
                     onProgress(written, total ?: written)
                     DownloadOutcome.Done(target.absolutePath, target.length())
                 }

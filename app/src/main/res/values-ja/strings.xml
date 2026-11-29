@@ -372,6 +372,16 @@
     <string name="sync_failure_notification_title">同期できていません</string>
     <string name="sync_failure_notification_text">%1$d 時間以上、新しい回を取得できていません（%2$s）</string>
 
+    <!-- download notification -->
+    <string name="download_notification_channel_name">ダウンロード</string>
+    <plurals name="download_notification_title">
+        <item quantity="other">%d 回をダウンロードしました</item>
+    </plurals>
+    <string name="download_notification_line">%1$s: %2$s</string>
+    <plurals name="download_notification_more">
+        <item quantity="other">ほか %d 回</item>
+    </plurals>
+
     <!-- playback -->
     <string name="playback_skip_back">10 秒戻る</string>
     <string name="playback_skip_forward">10 秒進む</string>

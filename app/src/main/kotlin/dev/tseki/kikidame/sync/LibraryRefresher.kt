@@ -17,6 +17,7 @@ import dev.tseki.kikidame.domain.SyncOutcome
 import dev.tseki.kikidame.domain.isDeviceFolder
 import dev.tseki.kikidame.domain.wifiOnlyApplies
 import dev.tseki.kikidame.download.DownloadKicker
+import dev.tseki.kikidame.download.DownloadNotice
 import dev.tseki.kikidame.R
 import dev.tseki.kikidame.playback.NowPlaying
 import dev.tseki.kikidame.text.UiText
@@ -60,7 +61,8 @@ import kotlin.time.Clock
  * - 再生中の回（削除と差し替えの予約から外す回。ADR 0011）は、全走査の中で番組ごとに読み直す
  * - 全走査の最後の試みの結果（成功・失敗とその理由・「Wi-Fi ではない」の見送り）と時刻を記録する（手動でも裏でも）。
  *   1 番組の同期、401（ログアウトする）、取り消しは記録しない。全走査が成功したら、同期の失敗の通知（[SyncFailureNotifier]）を消す
- * - ログアウトと取得元を変える前（[cancelAndAwait]）と 401 でも、同期の失敗の通知を消す（記録はログアウト・取得元を変えるときにセッションと一緒に消える）
+ * - ログアウトと取得元を変える前（[cancelAndAwait]）と 401 でも、同期の失敗の通知を消す（記録はログアウト・取得元を変えるときにセッションと一緒に消える）。
+ *   同じ所で、ダウンロードの通知と溜めた分も消す（[DownloadNotice.clear]）
  */
 @Singleton
 class LibraryRefresher @Inject constructor(
@@ -72,6 +74,7 @@ class LibraryRefresher @Inject constructor(
     private val nowPlaying: NowPlaying,
     private val kicker: DownloadKicker,
     private val notifier: SyncFailureNotifier,
+    private val downloadNotice: DownloadNotice,
     private val clock: Clock,
     @ApplicationScope private val applicationScope: CoroutineScope,
 ) {
@@ -254,7 +257,7 @@ class LibraryRefresher @Inject constructor(
      * 走っている実行（定期・手動・初回のどれでも）を取り消し、終わるのを待つ。「取得元を変える」とログアウトの前に呼ぶ
      * （取得元を変えた後に古い取得元の走査が走り続けたり、結果が新しい取得元の DB に書かれたり、「同時に 1 つ」で新しい取得元の同期が
      * 捨てられたりしないように）。実行が無ければ何もしない。走査はフォルダごと・ファイルごとに取り消しを見るので、待ちは短い。
-     * 取り消しが終わってから、同期の失敗の通知を消す（ログアウト・取得元を変えるときに消す。先に消すと、待っている間に
+     * 取り消しが終わってから、同期の失敗の通知とダウンロードの通知（溜めた分も）を消す（ログアウト・取得元を変えるときに消す。先に消すと、待っている間に
      * 終わった実行の後に通知が残りうるので、上と同じく取り消しを待ってから切り替える）。
      */
     suspend fun cancelAndAwait() {
@@ -267,6 +270,7 @@ class LibraryRefresher @Inject constructor(
             run.result.await()
         }
         notifier.cancel()
+        downloadNotice.clear()
     }
 
     /**
@@ -400,8 +404,9 @@ class LibraryRefresher @Inject constructor(
             // ログアウトすると画面が接続画面へ移るので、文言を先に出す。端末のフォルダはアクセスが切れた
             val deviceFolder = sessionRepository.state.first().isDeviceFolder
             report(UiText.Res(if (deviceFolder) R.string.sync_error_device_folder_lost else R.string.sync_error_session_expired))
-            // 失敗としては記録しない。最後の試みの記録はログアウトで消え、同期の失敗の通知もここで消す
+            // 失敗としては記録しない。最後の試みの記録はログアウトで消え、同期の失敗の通知とダウンロードの通知もここで消す
             notifier.cancel()
+            downloadNotice.clear()
             sessionRepository.signOut()
             return null
         } catch (e: SourceException.Unreachable) {

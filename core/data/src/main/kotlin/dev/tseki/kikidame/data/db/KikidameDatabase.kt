@@ -8,7 +8,7 @@ import androidx.room.TypeConverters
 import androidx.room.migration.AutoMigrationSpec
 @Database(
     entities = [ProgramEntity::class, EpisodeEntity::class, LocalFileEntity::class, PlaybackStateEntity::class],
-    version = 11,
+    version = 12,
     exportSchema = true,
     autoMigrations = [
         // v2: programs の (publisherName, name) を unique でなくした（サーバに同名の番組があり得る）
@@ -31,6 +31,8 @@ import androidx.room.migration.AutoMigrationSpec
         AutoMigration(from = 9, to = 10),
         // v11: episodes.sourceVersion、local_files.sourceVersion / replaceState / replaceVersion（差し替え、ADR 0011）
         AutoMigration(from = 10, to = 11),
+        // v12: local_files.noticeState（ダウンロードの通知に数える回）
+        AutoMigration(from = 11, to = 12),
     ],
 )
 @TypeConverters(Converters::class)

@@ -32,7 +32,7 @@ fun idleLibraryRefresher(
     nowPlaying: NowPlaying = NowPlaying(),
     repository: IdleRefreshRepository = IdleRefreshRepository(),
 ): LibraryRefresher = LibraryRefresher(
-    repository, session, downloads, settings, UnmeteredNetwork, nowPlaying, DownloadKicker {}, RecordingSyncFailureNotifier(), Clock.System, scope,
+    repository, session, downloads, settings, UnmeteredNetwork, nowPlaying, DownloadKicker {}, RecordingSyncFailureNotifier(), fakeDownloadNotice(), Clock.System, scope,
 )
 
 /** 取得元に問い合わせない [LibraryRefreshRepository]。1 番組の同期は呼ばれた番組を [syncedPrograms] に残して null を返す。 */

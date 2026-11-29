@@ -38,6 +38,7 @@ import dev.tseki.kikidame.data.session.SessionStore
 import dev.tseki.kikidame.data.session.CredentialCipher
 import dev.tseki.kikidame.data.source.SourceGateway
 import dev.tseki.kikidame.domain.AppSettingsRepository
+import dev.tseki.kikidame.domain.DownloadNoticeRepository
 import dev.tseki.kikidame.domain.DownloadQueue
 import dev.tseki.kikidame.domain.DownloadRepository
 import dev.tseki.kikidame.domain.LibraryRefreshRepository
@@ -164,4 +165,6 @@ abstract class RepositoryModule {
     abstract fun bindDownloadRepository(impl: RoomDownloadRepository): DownloadRepository
     @Binds
     abstract fun bindDownloadQueue(impl: RoomDownloadRepository): DownloadQueue
+    @Binds
+    abstract fun bindDownloadNoticeRepository(impl: RoomDownloadRepository): DownloadNoticeRepository
 }

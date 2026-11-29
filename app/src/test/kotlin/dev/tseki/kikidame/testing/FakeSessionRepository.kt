@@ -44,7 +44,11 @@ class FakeSessionRepository(initial: SessionState = jellyfinReady()) : SessionRe
     }
     override suspend fun connectSharedFolder(connection: SmbConnection) = Unit
     override suspend fun connectDeviceFolder(treeUri: String) = Unit
-    override suspend fun listLibraries(): List<LibraryView> = emptyList()
+    var listLibrariesError: Exception? = null
+    override suspend fun listLibraries(): List<LibraryView> {
+        listLibrariesError?.let { throw it }
+        return emptyList()
+    }
     override suspend fun selectLibrary(library: LibraryView) = Unit
     override suspend fun signOut() {
         signedOut = true

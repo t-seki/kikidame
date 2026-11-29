@@ -508,6 +508,20 @@
     <!-- %1$d = hours since the last successful sync (24), %2$s = the reason (one of the sync_error_* texts) -->
     <string name="sync_failure_notification_text">No new episodes fetched for over %1$d hours (%2$s)</string>
 
+    <!-- download notification. Shown when episodes reserved by sync finish downloading while the app is not in the foreground -->
+    <string name="download_notification_channel_name">Downloads</string>
+    <plurals name="download_notification_title">
+        <item quantity="one">Downloaded %d episode</item>
+        <item quantity="other">Downloaded %d episodes</item>
+    </plurals>
+    <!-- %1$s = program name, %2$s = episode title -->
+    <string name="download_notification_line">%1$s: %2$s</string>
+    <!-- last line when there are 6 or more episodes. %d = episodes not listed -->
+    <plurals name="download_notification_more">
+        <item quantity="one">and %d more</item>
+        <item quantity="other">and %d more</item>
+    </plurals>
+
     <!-- ===== playback: the playback service (notification / lock screen / Android Auto). Resolved by the Service itself (ADR 0006 の例外) ===== -->
     <!-- Skip back by 10 seconds (the app skips 10 s, not 15 or 30) -->
     <string name="playback_skip_back">Back 10 s</string>

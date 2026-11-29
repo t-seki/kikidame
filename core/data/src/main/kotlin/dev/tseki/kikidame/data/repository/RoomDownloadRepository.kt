@@ -4,16 +4,21 @@ import androidx.room.withTransaction
 import dev.tseki.kikidame.data.db.EpisodeEntity
 import dev.tseki.kikidame.data.db.KikidameDatabase
 import dev.tseki.kikidame.data.db.LocalFileEntity
+import dev.tseki.kikidame.data.db.NoticeState
+import dev.tseki.kikidame.data.db.NoticedEpisodeRow
 import dev.tseki.kikidame.data.db.UnmatchedRow
 import dev.tseki.kikidame.data.db.toDomain
 import dev.tseki.kikidame.data.files.EpisodesDirectory
+import dev.tseki.kikidame.domain.DownloadNoticeRepository
 import dev.tseki.kikidame.domain.DownloadQueue
 import dev.tseki.kikidame.domain.DownloadRepository
 import dev.tseki.kikidame.domain.DownloadState
 import dev.tseki.kikidame.domain.EpisodeFileName
 import dev.tseki.kikidame.domain.EpisodeId
+import dev.tseki.kikidame.domain.EpisodeOrder
 import dev.tseki.kikidame.domain.EpisodeWithState
 import dev.tseki.kikidame.domain.LocalDeletionScope
+import dev.tseki.kikidame.domain.NoticedEpisode
 import dev.tseki.kikidame.domain.ProgramId
 import dev.tseki.kikidame.domain.RemovedUnmatchedPrograms
 import dev.tseki.kikidame.domain.UnmatchedPreview
@@ -31,6 +36,7 @@ import kotlin.time.Clock
 /**
  * ダウンロードの状態（`local_files`）と手元のファイルをまとめて扱う。
  * 削除の規則は [deletionScopeFor]: 取得元 ID がある回はファイルと行だけ、無い回は各回ごと。
+ * ダウンロードの通知に数える回は `local_files.noticeState` で覚える（[DownloadNoticeRepository]）。
  * 差し替え（ADR 0011）は、DONE の行に `replaceState` を立てて同じ待ち行列に入れる。手元の回を消すと、差し替えも一緒に消える（行と `.part` が消える）。
  */
 @Singleton
@@ -38,7 +44,7 @@ class RoomDownloadRepository @Inject constructor(
     private val db: KikidameDatabase,
     private val directory: EpisodesDirectory,
     private val clock: Clock,
-) : DownloadRepository, DownloadQueue {
+) : DownloadRepository, DownloadQueue, DownloadNoticeRepository {
 
     override suspend fun enqueue(episodeId: EpisodeId) {
         db.withTransaction {
@@ -236,9 +242,14 @@ class RoomDownloadRepository @Inject constructor(
         db.localFileDao().markRunning(episodeId.value, clock.now())
     }
 
-    override suspend fun markDone(episodeId: EpisodeId, path: String, sizeBytes: Long) {
+    override suspend fun markDone(episodeId: EpisodeId, path: String, sizeBytes: Long, countForNotice: () -> Boolean) {
         db.withTransaction {
-            val updated = updateRow(episodeId) { row -> row.copy(state = DownloadState.DONE, path = path, downloadedAt = clock.now()) }
+            val updated = updateRow(episodeId) { row ->
+                // countForNotice はトランザクションの中で呼ぶ。数え直し（clearNotice）の書き込みはこの後ろに並ぶので、
+                // アプリが前面に出るのと重なっても、数え直した後に印が残らない
+                val notice = if (!row.pinned && countForNotice()) NoticeState.PENDING else null
+                row.copy(state = DownloadState.DONE, path = path, downloadedAt = clock.now(), noticeState = notice)
+            }
             if (updated) db.episodeDao().updateSize(episodeId.value, sizeBytes)
         }
     }
@@ -263,6 +274,20 @@ class RoomDownloadRepository @Inject constructor(
         val row = db.localFileDao().findByEpisode(episodeId.value) ?: return false
         return row.state == DownloadState.RUNNING || row.state == DownloadState.PENDING
     }
+
+    // --- DownloadNoticeRepository ---
+
+    override suspend fun listNoticed(): List<NoticedEpisode> = db.localFileDao().listNoticed()
+        .sortedWith(NOTICE_ORDER)
+        .map {
+            NoticedEpisode(EpisodeId(it.episodeId), it.programName, it.title, it.publishedAt, posted = it.noticeState == NoticeState.POSTED)
+        }
+
+    override suspend fun markNoticePosted(episodeIds: List<EpisodeId>) {
+        db.localFileDao().markNoticePosted(episodeIds.map { it.value })
+    }
+
+    override suspend fun clearNotice() = db.localFileDao().clearNotice()
 
     // --- 差し替え（ADR 0011）。行は DONE のまま ---
 
@@ -290,5 +315,7 @@ class RoomDownloadRepository @Inject constructor(
     companion object {
         const val PART_SUFFIX = ".part"
         private const val NO_PROGRAM = -1L
+        private val NOTICE_ORDER: Comparator<NoticedEpisodeRow> =
+            EpisodeOrder.newestFirstBy({ it.publishedAt }, { it.title }, { it.episodeId })
     }
 }

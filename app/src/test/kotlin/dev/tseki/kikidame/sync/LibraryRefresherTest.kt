@@ -17,6 +17,10 @@ import dev.tseki.kikidame.testing.FakeAppSettingsRepository
 import dev.tseki.kikidame.testing.FakeDownloadRepository
 import dev.tseki.kikidame.testing.FakeSessionRepository
 import dev.tseki.kikidame.testing.RecordingSyncFailureNotifier
+import dev.tseki.kikidame.download.DownloadNotice
+import dev.tseki.kikidame.testing.FakeDownloadNoticeRepository
+import dev.tseki.kikidame.testing.RecordingDownloadNotifier
+import dev.tseki.kikidame.testing.fakeDownloadNotice
 import dev.tseki.kikidame.domain.SyncAttempt
 import dev.tseki.kikidame.domain.SyncOutcome
 import dev.tseki.kikidame.testing.deviceFolderReady
@@ -105,7 +109,8 @@ class LibraryRefresherTest {
         kicker: FakeKicker = FakeKicker(),
         notifier: RecordingSyncFailureNotifier = RecordingSyncFailureNotifier(),
         clock: Clock = FixedClock(now),
-    ) = LibraryRefresher(repo, session, downloads, settings, network, nowPlaying, kicker, notifier, clock, this)
+        downloadNotice: DownloadNotice = fakeDownloadNotice(),
+    ) = LibraryRefresher(repo, session, downloads, settings, network, nowPlaying, kicker, notifier, downloadNotice, clock, this)
 
     private class FixedClock(var at: Instant) : Clock {
         override fun now() = at
@@ -1057,6 +1062,39 @@ class LibraryRefresherTest {
         assertTrue(running.isCancelled)
         assertEquals(emptyList(), session.syncAttempts)
         assertNull(notifier.showing)
+    }
+
+    /** 401 のログアウトと、ログアウト・取得元を変える前（[LibraryRefresher.cancelAndAwait]）では、ダウンロードの通知と溜めた分を消す。 */
+    @Test
+    fun unauthorizedAndCancelAndAwaitClearTheDownloadNotification() = runTest(StandardTestDispatcher()) {
+        val clearing: List<suspend (LibraryRefresher) -> Unit> = listOf({ it.refresh() }, { it.cancelAndAwait() })
+        for (clear in clearing) {
+            val noticed = FakeDownloadNoticeRepository().apply { add(1) }
+            val downloadNotifier = RecordingDownloadNotifier()
+            val downloadNotice = fakeDownloadNotice(noticed, downloadNotifier)
+            downloadNotice.post()
+            val repo = FakeRefreshRepository().apply { error = SourceException.Unauthorized() }
+
+            clear(refresher(repo, downloadNotice = downloadNotice))
+
+            assertNull(downloadNotifier.showing)
+            assertEquals(emptyList(), noticed.episodes)
+        }
+    }
+
+    /** 全走査の成功や失敗では、ダウンロードの通知には触れない（落ちた回はまだ手元にある）。 */
+    @Test
+    fun aFullSyncKeepsTheDownloadNotification() = runTest(StandardTestDispatcher()) {
+        val noticed = FakeDownloadNoticeRepository().apply { add(1) }
+        val downloadNotifier = RecordingDownloadNotifier()
+        val downloadNotice = fakeDownloadNotice(noticed, downloadNotifier)
+        downloadNotice.post()
+        val repo = FakeRefreshRepository().apply { result = RefreshResult(1, 1, 0, 0, now) }
+
+        refresher(repo, downloadNotice = downloadNotice).refreshInBackground()
+
+        assertEquals(1, noticed.episodes.size)
+        assertEquals(downloadNotifier.shown.single(), downloadNotifier.showing)
     }
 
     /** 手動が合流した裏の同期は手動として扱い、失敗しても通知のための失敗を返さない（記録はする）。 */
