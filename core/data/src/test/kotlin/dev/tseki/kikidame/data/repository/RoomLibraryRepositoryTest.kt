@@ -45,6 +45,26 @@ class RoomLibraryRepositoryTest : RoomTestBase() {
         val playable = repo.getPlayableEpisodes(programId).map { it.episode.title }
         assertEquals(listOf("X 2026-06-05", "X 2026-06-12", "X 2026-06-19"), playable)
     }
+    /** 手元の回の購読は [RoomLibraryRepository.getPlayableEpisodes] と同じ絞り方と順で、local_files だけの変化にも流れ直す。 */
+    @Test
+    fun observedPlayableEpisodesFollowLocalFiles() = runTest {
+        val programId = seedProgram()
+        val downloading = repo.observeEpisodes(programId).first().first { it.episode.title == "X 2026-06-12 (1)" }
+        val id = downloading.episode.id.value
+        db.localFileDao().upsert(LocalFileEntity(id, DownloadState.PENDING, path = null, pinned = false))
+
+        repo.observePlayableEpisodes(programId).test {
+            assertEquals(listOf("X 2026-06-05", "X 2026-06-12", "X 2026-06-19"), awaitItem().map { it.episode.title })
+
+            db.localFileDao().upsert(LocalFileEntity(id, DownloadState.DONE, path = "/tmp/x.m4a", pinned = false))
+
+            assertEquals(
+                listOf("X 2026-06-05", "X 2026-06-12", "X 2026-06-12 (1)", "X 2026-06-19"),
+                awaitItem().map { it.episode.title },
+            )
+        }
+    }
+
     @Test
     fun programsAreOrderedByLatestPublishedAt() = runTest {
         seed(

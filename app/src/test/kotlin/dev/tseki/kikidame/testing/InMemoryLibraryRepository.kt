@@ -37,8 +37,12 @@ class InMemoryLibraryRepository : LibraryRepository {
     override fun observeEpisodes(programId: ProgramId): Flow<List<EpisodeWithState>> =
         episodes.map { list -> list.filter { it.episode.programId == programId }.sortedWith(compareBy(EpisodeOrder.newestFirst) { it.episode }) }
     override suspend fun getEpisode(episodeId: EpisodeId): EpisodeWithState? = episodes.value.firstOrNull { it.episode.id == episodeId }
-    override suspend fun getPlayableEpisodes(programId: ProgramId): List<EpisodeWithState> =
-        episodes.value.filter { it.episode.programId == programId && it.isPlayable }.sortedWith(compareBy(EpisodeOrder) { it.episode })
+    override suspend fun getPlayableEpisodes(programId: ProgramId): List<EpisodeWithState> = playable(episodes.value, programId)
+
+    override fun observePlayableEpisodes(programId: ProgramId): Flow<List<EpisodeWithState>> = episodes.map { playable(it, programId) }
+
+    private fun playable(list: List<EpisodeWithState>, programId: ProgramId): List<EpisodeWithState> =
+        list.filter { it.episode.programId == programId && it.isPlayable }.sortedWith(compareBy(EpisodeOrder) { it.episode })
     override suspend fun getContinueListening(limit: Int): List<EpisodeWithState> = continueListening(episodes.value).take(limit)
     override fun observeContinueListening(): Flow<List<EpisodeWithState>> = episodes.map(::continueListening)
     private fun continueListening(list: List<EpisodeWithState>): List<EpisodeWithState> =
