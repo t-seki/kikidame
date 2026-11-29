@@ -10,6 +10,7 @@ import dagger.assisted.AssistedInject
 import dev.tseki.kikidame.domain.SessionRepository
 import dev.tseki.kikidame.domain.SessionState
 import dev.tseki.kikidame.domain.SyncOutcome
+import dev.tseki.kikidame.download.DownloadNotice
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlin.time.Clock
@@ -24,6 +25,7 @@ import kotlin.time.Instant
  * ただし失敗は例外で、全走査の最後の試みとして記録して設定の「最終同期」の行に出し、裏の同期の失敗が 24 時間（[NOTIFY_AFTER]）続いたら通知を出す（[shouldNotifyFailure]）。
  * 走っている間は番組一覧・各回一覧のトップバーの下に細いバーと「バックグラウンドで同期中…」が出て、手動の操作が合流したらバーは消えてクルクルに切り替わる。
  * 失敗しても `retry` にはせず次の周期を待つ。401 は Refresher がログアウトする。
+ * 同期の後には、成功・失敗・Wi-Fi でない見送りのどれで終わっても、出ているダウンロードの通知を手元に残る回で引き直す（[DownloadNotice.rebuild]。同期で回が手元から消えるため）。
  */
 @HiltWorker
 class SyncWorker @AssistedInject constructor(
@@ -32,6 +34,7 @@ class SyncWorker @AssistedInject constructor(
     private val refresher: LibraryRefresher,
     private val sessionRepository: SessionRepository,
     private val notifier: SyncFailureNotifier,
+    private val downloadNotice: DownloadNotice,
     private val clock: Clock,
 ) : CoroutineWorker(context, params) {
 
@@ -40,6 +43,8 @@ class SyncWorker @AssistedInject constructor(
         // 出したことの記録が無いのに通知が残っていたら消す（ダウンロードの 401 でログアウトしたときなど、記録だけが消えた後）
         if ((before as? SessionState.Ready)?.syncFailureNotified != true) notifier.cancel()
         val (result, failure) = refresher.refreshInBackground()
+        // 同期がどう終わっても、手元から回が消えていれば、出ているダウンロードの通知を直す
+        downloadNotice.rebuild()
         if (result == null) {
             Log.i(TAG, "sync skipped or failed")
         } else {
