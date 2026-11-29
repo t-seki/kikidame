@@ -67,10 +67,9 @@ Entity を変えたらスキーマの版を上げ、書き出された JSON も�
 
 ### docs の検査
 
-CI の `test` job は、docs を次の 4 つで確かめる。どれも手元で repo 直下から流せる。`scripts/check-adr-index.sh` 以外の 3 つは、落ちる例と通る例を流すテスト（`scripts/test-check-adr-notes.sh`・`scripts/test-check-issue-refs.sh`・`scripts/test-check-doc-script-refs.sh`）も CI で流す。
+CI の `test` job は、docs を次の 3 つで確かめる。どれも手元で repo 直下から流せる。`scripts/check-adr-index.sh` 以外の 2 つは、落ちる例と通る例を流すテスト（`scripts/test-check-issue-refs.sh`・`scripts/test-check-doc-script-refs.sh`）も CI で流す。
 
 - `scripts/check-adr-index.sh`: `docs/adr/*.md` のファイル名（`README.md` を除く）が `docs/adr/README.md` に出ているかを確かめ、欠けていれば名前を出して落とす。一覧の文面が正しいかは確かめない
-- `scripts/check-adr-notes.sh`: `docs/adr/*.md`（`README.md` を除く）に注記の形の行があると、行番号と行を出して落とす。見る形は、引用の `> 注記`（字下げや `> **注記**` の太字も）、frontmatter（先頭の `---` の間）の `status:` と `superseded` を含むキー、「ADR NNNN で改めた」「ADR NNNN で終えた」の経緯の書き方。直し方は、本文を今の決定に書き換えて経緯は git の履歴に任せる（下の「docs と ADR の決まり」）。字面で見分けられない中身（手順の細部が入っていないか、など）は見ない。フォルダを引数に渡すと、そこを見る（テスト用）
 - `scripts/check-issue-refs.sh`: repo が追跡している Markdown の全部に、自 repo の issue・PR の番号（`#` と 1〜5 桁の数字）があると落とす。他の repo の参照（`owner/repo` の後ろの番号）と URL のアンカーは通す。コード（`.kt` など）は見ない（色の 16 進と当たるため）
 - `scripts/check-doc-script-refs.sh`: `docs/**/*.md` と `README*.md` のインラインコードに書かれたシェルスクリプトのファイル名が、repo の中にもリンクの中にも無いと落とす（コードブロックの中は見ない）。見るのは空白で区切った語のうち末尾が拡張子 sh のもので、repo 直下、またはその Markdown のあるフォルダからの相対パスにファイルが無く、`[…](…)` の形のリンクの中にも無いものを落とす（`~/…`・`$HOME/…`・glob のようなパスの形でない語も、ファイルが無いとして落とす）。直し方は、repo の中のスクリプトは `scripts/check-adr-index.sh` のようにパス付きで書き、ほかの repo のものは `https://…` のリンクにする。リンク先の URL が実在するかは確かめない。バッククォートの範囲は前から順に拾うので、span の中にバッククォートがあるとずれることがある
 
@@ -78,8 +77,12 @@ CI の `test` job は、docs を次の 4 つで確かめる。どれも手元で
 
 ADR（`docs/adr/`）を足したら、`docs/adr/README.md` の ADR の一覧にも足す（検査は「ビルド・テスト」の「docs の検査」）。
 
-ADR（`docs/adr/`）は、今の決定を書く文書にする。決定が変わったら、本文をそのまま書き換えて改める。経緯は git の履歴に任せ、末尾の注記・`superseded`・`status` は使わない。決定ごと取り消すときは、その ADR を消すか、別の ADR の「退けた案」に移す。
-- frontmatter は `date:` だけにする。`date:` は最初に決めた日のままにし、書き換えても動かさない（最後に書き換えた日は git で分かる）。ほかの ADR から分けて新しく作った ADR の `date:` は、分けた元の ADR の日付にする（番号は足した順の通し番号で、日付の順とずれてよい）
+ADR（`docs/adr/`）は、決めた後は書き換えず、決定を変えるときは新しい ADR で改める。ADR の本文が書き換わっていないことは字面で見分けられず、注記の形の行を落とす検査は、この運用で書く形（`status:`、「ADR NNNN で改めた」）を落としてしまうので、検査は置かない。
+- 決めた ADR の本文は書き換えない（誤字とリンクの直しは除く）
+- 決定を変えるときは、新しい ADR を作り、古い ADR の frontmatter に `status: superseded by ADR-NNNN` を書く。決定ごと取り消すときも、新しい ADR で取り消し、古い ADR に同じ `status:` を書く
+- 一部だけ変えるときは、新しい ADR を作り、古い ADR の末尾に「一部を ADR-NNNN で改めた」の 1 行を足す。古い ADR に許すのは、この追記と上の `status:` だけ（誤字とリンクの直しは除く）
+- 今ある ADR は、`status:` が無ければ accepted とみなす。さかのぼって `status:` を書き足さない。過去に書き換えた本文もそのままにする
+- frontmatter は `date:` と `status:` だけにする（`status:` は置き換えられたときだけ書く）。`date:` は最初に決めた日のままにする。ほかの ADR から分けて新しく作った ADR の `date:` は、分けた元の ADR の日付にする（番号は足した順の通し番号で、日付の順とずれてよい）
 - ADR に書くのは、決定・理由・退けた案・確かめた事実（根拠）だけ。どう作ったか（クラス・口・列・数値の細部）は `docs/architecture/` の該当するテーマのファイルに書き、ADR からは参照する
 - 同じ決定は 1 本の ADR にだけ書く。ほかの ADR からは、その ADR を参照する
 
