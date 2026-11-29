@@ -3,6 +3,7 @@ package dev.tseki.kikidame.download
 import android.content.Context
 import kotlin.time.Clock
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import org.junit.After
 import kotlinx.coroutines.CancellationException
 import dev.tseki.kikidame.data.repository.RoomDownloadRepository
@@ -236,6 +237,21 @@ class DownloadWorkerTest {
         assertEquals(emptyList(), noticeNotifier.shown)
     }
 
+    /** 前面にある間に落ち終えた回だけなら、後で裏に回って待ち行列が空になっても出さない。 */
+    @Test
+    fun downloadsOnlyInTheForegroundDoNotNotify() = runTest {
+        val ids = insertEpisodes(1)
+        room.enqueueForSync(ids)
+        appForeground.isForeground = true
+        drain(source(1))
+        assertEquals(DownloadState.DONE, db.localFileDao().findByEpisode(ids.single().value)!!.state)
+        appForeground.isForeground = false
+
+        drain(source())
+
+        assertEquals(emptyList(), noticeNotifier.shown)
+    }
+
     /** 前面にあるかは、各回が落ち終えた時点で見る。前面にある間に落ちた回は、後で裏に回っても数えない。 */
     @Test
     fun downloadsFinishedInTheForegroundAreNotCounted() = runTest {
@@ -278,6 +294,8 @@ class DownloadWorkerTest {
         val (first, second) = insertEpisodes(1, 2)
         room.enqueueForSync(listOf(first))
         drain(source(1))
+        assertNotNull(noticeNotifier.showing)
+        assertEquals(1, room.listNoticed().size)
         room.enqueueForSync(listOf(second))
 
         drain(Source(emptyMap(), unauthorized = true))
