@@ -115,7 +115,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.androidx.work.testing)
-    // 実際の ExoPlayer の挙動を使うテスト（QueueFollowerExoPlayerTest）
+    // 実際の ExoPlayer の挙動を使うテスト（QueueFollowerTest）
     testImplementation(libs.media3.test.utils)
     testImplementation(libs.media3.test.utils.robolectric)
     // DownloadWorkerTest が、本物の RoomDownloadRepository を in-memory の DB に載せる（ダウンロードの通知に数える回の判定は data 層にある）

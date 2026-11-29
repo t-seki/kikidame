@@ -184,9 +184,17 @@ class QueueFollowerTest {
         val last = episode(18, day = 18)
         setLibrary(first, target, last)
         open(target)
+        player.seekTo(3_000)
+        TestPlayerRunHelper.run(player).untilPendingCommandsAreFullyHandled()
+        val item = player.currentMediaItem
+        val discontinuities = recordDiscontinuities()
 
         setLibrary(target, last)
+        TestPlayerRunHelper.run(player).untilPendingCommandsAreFullyHandled()
         assertEquals(listOf("11", "18"), queue())
+        assertEquals(item, player.currentMediaItem)
+        assertEquals(3_000, player.currentPosition)
+        assertEquals(emptyList(), discontinuities)
 
         setLibrary(last)
         assertEquals(listOf("11", "18"), queue())
