@@ -43,6 +43,15 @@ data class LocalEpisodeRow(
     val hasSourceItemId: Boolean,
     val programSyncEnabled: Boolean,
 )
+/** ダウンロードの通知に数える回（`local_files.noticeState` がある回）。 */
+data class NoticedEpisodeRow(
+    val episodeId: Long,
+    val programName: String,
+    val title: String,
+    val publishedAt: Instant,
+    val noticeState: NoticeState,
+)
+
 /** 突合に必要な列だけ。 */
 data class ProgramKeyRow(val id: Long, val sourceItemId: String?, val publisherName: String?, val name: String)
 data class EpisodeKeyRow(val id: Long, val sourceItemId: String?, val programId: Long, val title: String, val publishedAt: Instant, val runtimeTicks: Long)
@@ -349,6 +358,26 @@ interface LocalFileDao {
     suspend fun markRunning(episodeId: Long, at: Instant)
     @Query("UPDATE local_files SET state = 'FAILED', attemptCount = attemptCount + 1, lastAttemptAt = :at WHERE episodeId = :episodeId")
     suspend fun markFailed(episodeId: Long, at: Instant)
+
+    // ダウンロードの通知に数える回（noticeState）
+    /** 数える回のうち、手元にあって固定でないもの。並びは呼ぶ側が決める（タイトルの比べ方を Kotlin 側に揃えるため）。 */
+    @Query(
+        """
+        SELECT e.id AS episodeId, p.name AS programName, e.title AS title, e.publishedAt AS publishedAt,
+               lf.noticeState AS noticeState
+        FROM local_files lf
+          JOIN episodes e ON e.id = lf.episodeId
+          JOIN programs p ON p.id = e.programId
+        WHERE $LOCAL_FILE_PRESENT AND lf.pinned = 0 AND lf.noticeState IS NOT NULL
+        """,
+    )
+    suspend fun listNoticed(): List<NoticedEpisodeRow>
+
+    @Query("UPDATE local_files SET noticeState = 'POSTED' WHERE episodeId IN (:episodeIds) AND noticeState IS NOT NULL")
+    suspend fun markNoticePosted(episodeIds: List<Long>)
+
+    @Query("UPDATE local_files SET noticeState = NULL WHERE noticeState IS NOT NULL")
+    suspend fun clearNotice()
 
     // 差し替え（ADR 0011）。どれも state（DONE）には触らない。上と同じく 1 回の更新を 1 つの文で行う
     /** 落としたときの版を書く（差し替えずに、中身が同じと分かったとき）。手元にある行だけ。 */

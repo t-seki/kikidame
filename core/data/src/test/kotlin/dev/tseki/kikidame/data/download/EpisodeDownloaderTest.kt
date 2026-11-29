@@ -44,7 +44,7 @@ class EpisodeDownloaderTest {
         override suspend fun resetRunning() = Unit
         override suspend fun resetToPending(episodeId: EpisodeId) { state = DownloadState.PENDING }
         override suspend fun markRunning(episodeId: EpisodeId) { state = DownloadState.RUNNING }
-        override suspend fun markDone(episodeId: EpisodeId, path: String, sizeBytes: Long) { state = DownloadState.DONE; done = path to sizeBytes }
+        override suspend fun markDone(episodeId: EpisodeId, path: String, sizeBytes: Long, countForNotice: () -> Boolean) { state = DownloadState.DONE; done = path to sizeBytes }
         override suspend fun markFailed(episodeId: EpisodeId) { state = DownloadState.FAILED; failures++ }
         override suspend fun isStillWanted(episodeId: EpisodeId): Boolean = wanted
 

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tseki.kikidame.domain.ConnectedSource
+import dev.tseki.kikidame.download.DownloadNotice
 import dev.tseki.kikidame.domain.LibraryView
 import dev.tseki.kikidame.domain.SourceException
 import dev.tseki.kikidame.domain.SourceItemId
@@ -37,6 +38,7 @@ class LibraryPickViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val refresher: LibraryRefresher,
     private val syncFailureNotifier: SyncFailureNotifier,
+    private val downloadNotice: DownloadNotice,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(LibraryPickUiState())
     val uiState: StateFlow<LibraryPickUiState> = _uiState
@@ -59,8 +61,9 @@ class LibraryPickViewModel @Inject constructor(
             } catch (e: SourceException.Unauthorized) {
                 // 401 はログアウトと同じ扱い。セッション状態が変わり、NavHost が接続画面へ導く
                 _uiState.update { it.copy(isLoading = false, error = e.toUserMessage()) }
-                // ライブラリを選び直しに来た接続済みの人もいるので、同期の失敗の通知も消す
+                // ライブラリを選び直しに来た接続済みの人もいるので、同期の失敗の通知と、ダウンロードの通知・溜めた分も消す
                 syncFailureNotifier.cancel()
+                downloadNotice.clear()
                 sessionRepository.signOut()
             } catch (e: SourceException) {
                 _uiState.update { it.copy(isLoading = false, error = e.toUserMessage()) }

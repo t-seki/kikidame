@@ -1,6 +1,7 @@
 package dev.tseki.kikidame.domain
 
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Instant
 
 /** 手元のファイルを消すときの範囲。 */
 enum class LocalDeletionScope {
@@ -147,7 +148,12 @@ interface DownloadQueue {
 
     suspend fun markRunning(episodeId: EpisodeId)
 
-    suspend fun markDone(episodeId: EpisodeId, path: String, sizeBytes: Long)
+    /**
+     * 落とし終えた。[countForNotice] が true で、固定でない（同期の予約の）回なら、ダウンロードの通知に数える回として覚える
+     * （[DownloadNoticeRepository]）。固定かどうかと [countForNotice] は、行を書くのと同じトランザクションの中で見る
+     * （書いた後で別に覚えると、その間に Worker が止められた回が漏れる）。
+     */
+    suspend fun markDone(episodeId: EpisodeId, path: String, sizeBytes: Long, countForNotice: () -> Boolean = { false })
 
     suspend fun markFailed(episodeId: EpisodeId)
 
@@ -176,4 +182,25 @@ interface DownloadQueue {
 
     /** Worker が途中で殺されて落としている最中のまま残った差し替えを、予約に戻す（実行開始時に呼ぶ）。 */
     suspend fun resetRunningReplacements()
+}
+
+/** ダウンロードの通知に数える回 1 つ。[posted] は、この回を入れた通知をもう出したか。 */
+data class NoticedEpisode(
+    val episodeId: EpisodeId,
+    val programName: String,
+    val title: String,
+    val publishedAt: Instant,
+    val posted: Boolean,
+)
+
+/** ダウンロードの通知に数える回（溜めた分）。数え始めるのは [DownloadQueue.markDone]。 */
+interface DownloadNoticeRepository {
+    /** 溜めた回のうち、今も手元にあって固定でないもの。公開日の新しい順（[EpisodeOrder.newestFirst] と同じ順）。 */
+    suspend fun listNoticed(): List<NoticedEpisode>
+
+    /** [episodeIds] を入れた通知を出した。 */
+    suspend fun markNoticePosted(episodeIds: List<EpisodeId>)
+
+    /** 溜めた分を 0 に数え直す。 */
+    suspend fun clearNotice()
 }

@@ -50,7 +50,8 @@ data class LocalFileEntity(        // ダウンロード状態の唯一の正（
   val enqueuedAt: Instant?,        // キューに入れた時刻。差し替えの予約でも付け直す
   val sourceVersion: String?,      // 落としたときのファイルの版。予約したときの一覧のファイルの版。持たない回（差し替えの仕組みより前に落とした回）は null
   val replaceState: DownloadState?,// 差し替えの状態。null（差し替えていない）/ PENDING / RUNNING。差し替えの間も state は DONE のまま
-  val replaceVersion: String?      // 差し替えを予約したときの一覧のファイルの版。落とし終えたら sourceVersion に移す
+  val replaceVersion: String?,     // 差し替えを予約したときの一覧のファイルの版。落とし終えたら sourceVersion に移す
+  val noticeState: NoticeState?    // ダウンロードの通知に数える回の印。null（数えない）/ PENDING（まだ出していない）/ POSTED（出した）
 )
 
 @Entity

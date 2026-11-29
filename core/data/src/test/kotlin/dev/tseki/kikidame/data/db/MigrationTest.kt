@@ -272,11 +272,48 @@ class MigrationTest {
         }
     }
 
+    /**
+     * v11 → v12: ダウンロードの通知に数える回の印（local_files.noticeState）。上げた時点で手元にある回は null で入り、
+     * 通知に数えない。既存の列の値は残る。
+     */
+    @Test
+    fun v11ToV12AddsNoticeStateAsNull() {
+        helper.createDatabase(DB_NAME, 11).use { db ->
+            db.execSQL(
+                "INSERT INTO programs (id, sourceItemId, name, publisherName, syncEnabled, keepLatest, deleteAfterPlayed, goneSince, starred) " +
+                    "VALUES (1, 'srv-1', 'ハライチのターン！', 'TBSラジオ', 1, 3, 0, NULL, 1)",
+            )
+            db.execSQL(
+                "INSERT INTO episodes (id, sourceItemId, programId, title, publishedAt, addedAt, runtimeTicks, sizeBytes, container, performers) " +
+                    "VALUES (10, 'ep-1', 1, '2026-09-18', 1789300800000, NULL, 36000000000, 1234, 'm4a', '')",
+            )
+            db.execSQL(
+                "INSERT INTO local_files (episodeId, state, path, pinned, attemptCount, lastAttemptAt, downloadedAt, enqueuedAt, sourceVersion) " +
+                    "VALUES (10, 'DONE', '/files/2026-09-18.m4a', 0, 0, NULL, 1789300900000, NULL, 'v1')",
+            )
+        }
+        helper.runMigrationsAndValidate(DB_NAME, 12, true).close()
+
+        val migrated = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            KikidameDatabase::class.java,
+            DB_NAME,
+        ).allowMainThreadQueries().build()
+        try {
+            val local = runBlocking { migrated.episodeDao().findById(10) }!!.localFile!!
+            assertNull(local.noticeState)
+            assertEquals("v1", local.sourceVersion)
+            assertEquals(Instant.fromEpochMilliseconds(1789300900000), local.downloadedAt)
+        } finally {
+            migrated.close()
+        }
+    }
+
     /** 最初のスキーマからの通し。列追加が nullable か既定値付きで、途中のどこも手書きマイグレーションを要さないこと。 */
     @Test
     fun v1MigratesAllTheWayToLatest() {
         helper.createDatabase(DB_NAME, 1).close()
-        helper.runMigrationsAndValidate(DB_NAME, 11, true).close()
+        helper.runMigrationsAndValidate(DB_NAME, 12, true).close()
     }
 
     companion object {

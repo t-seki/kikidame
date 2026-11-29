@@ -8,7 +8,7 @@
 - **転送**: `SourceGateway.openDownload(episodeId, rangeStart)`（Jellyfin の実装は `JellyfinGateway.openDownload(credentials, episodeSourceId, rangeStart)`）。SDK にはストリーミング取得の API が無い（`getDownload` / `request` は本文を `byte[]` に全部読む）ので、**URL は SDK の `getDownloadUrl`、`Authorization` ヘッダは SDK の `AuthorizationHeaderBuilder` に作らせ、転送だけ OkHttp（SDK の依存に同梱）で行う**。エンドポイントと認証形式は手書きしない。
   戻り値は `resumedFrom`（206 で `Range` が効いたか）・`totalBytes`・本文ストリーム。サーバが `Range` を無視して 200 を返したら `.part` を書き直す。テストはフェイク（206 再開／200 全体再送の両方）
 - **Worker**: WorkManager のユニーク Worker（`download-queue`、`KEEP`）が、`LocalFile.state = PENDING` または `replaceState = PENDING` の行を **1 本ずつ**処理する。順は `nextPending()` の `(state = PENDING かつ pinned) DESC, enqueuedAt IS NULL, enqueuedAt ASC, publishedAt DESC, title ASC, id ASC`: 手動の予約（固定した回の新規ダウンロード）が先で、そのなかはキューに入れた順（FIFO）。差し替えは同期の予約なので、固定した回の差し替えでも手動の予約の後に並ぶ。`enqueuedAt` は nullable なので NULL を先頭に来させない。再試行は列の末尾へ。
-  `<配信元>/<番組>/<タイトル>.<container>.part` に追記し、完了でリネームする。既存の `.part` は `Range: bytes=<size>-` で再開する。進捗は `setProgress` で UI へ出す。通知は出さない（フォアグラウンドサービスにしない）。
+  `<配信元>/<番組>/<タイトル>.<container>.part` に追記し、完了でリネームする。既存の `.part` は `Range: bytes=<size>-` で再開する。進捗は `setProgress` で UI へ出す。進行中の通知は出さない（フォアグラウンドサービスにしない）。待ち行列が空になったときのダウンロードの通知は [sync.md](sync.md) の「ダウンロードの通知」。
   同期分（`pinned = false`）の行に利用者が「ダウンロード」を選んだら `pinned = true` にする
 - **条件**: 設定の「Wi-Fi のみ」（既定 ON、`AppSettings` DataStore）。ON なら `UNMETERED`、OFF なら `CONNECTED`。待ちの間は「Wi-Fi 待ち」と表示する。取得元が端末のフォルダならネットワークの条件をかけない（`NOT_REQUIRED`）。充電中の条件は課さない
 - **失敗**: 1 本失敗しても次へ。`attemptCount` +1、`lastAttemptAt`、`FAILED`。同一実行内では再試行しない。次の起動で `attemptCount < 3` を PENDING に戻す。3 回超えは手動の再試行だけ。401 は `LibraryRefresher` と同じくログアウト

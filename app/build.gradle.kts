@@ -115,6 +115,8 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.androidx.work.testing)
+    // DownloadWorkerTest が、本物の RoomDownloadRepository を in-memory の DB に載せる（ダウンロードの通知に数える回の判定は data 層にある）
+    testImplementation(libs.room.runtime)
 }
 
 // 依存ライブラリのライセンス一覧（設定 > オープンソースライセンス）。ビルド時には生成せず、

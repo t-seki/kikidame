@@ -20,6 +20,7 @@ import dev.tseki.kikidame.MainActivity
 import dev.tseki.kikidame.R
 import dev.tseki.kikidame.domain.SyncOutcome
 import dev.tseki.kikidame.text.UiText
+import dev.tseki.kikidame.text.resolveForNotification
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -53,7 +54,7 @@ interface SyncFailureNotifier {
  * ステータスバーと通知の一覧にだけ出る）。再生の通知（Media3 の `DefaultMediaNotificationProvider` のチャンネル `default_channel_id`、
  * 通知 ID 1001）とはチャンネルも通知 ID も分けている。押すとアプリを開き直して番組一覧を出す。
  *
- * 文言を `String` に解決するのは、通知を組み立てる [show] の 1 か所だけ（システムの UI へは `String` を渡すしかないため。ADR 0006）。
+ * 文言を `String` に解決するのは、通知を組み立てる [show] の 1 か所だけ（システムの UI へは `String` を渡すしかないため。ADR 0017）。
  * そこまでは [UiText] で持つ。通知が許可されていない端末では出さない（許可を求め直さない。設定の「最終同期」の行で知らせる）。
  */
 @Singleton
@@ -73,7 +74,7 @@ class AndroidSyncFailureNotifier @Inject constructor(
         val text = context.getString(
             R.string.sync_failure_notification_text,
             SyncWorker.NOTIFY_AFTER.inWholeHours.toInt(),
-            reason.resolveForNotification(),
+            reason.resolveForNotification(context),
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
@@ -104,14 +105,6 @@ class AndroidSyncFailureNotifier @Inject constructor(
     private fun ensureChannel() {
         val channel = NotificationChannel(CHANNEL_ID, context.getString(R.string.sync_failure_channel_name), NotificationManager.IMPORTANCE_LOW)
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-    }
-
-    /** 失敗の理由（[SyncOutcome.Failure.reason] が作る `Res`）を文字列にする。 */
-    private fun UiText.resolveForNotification(): String = when (this) {
-        is UiText.Plain -> text
-        is UiText.Res -> context.getString(id, *args.toTypedArray())
-        is UiText.Plural -> context.resources.getQuantityString(id, quantity, *args.ifEmpty { listOf(quantity) }.toTypedArray())
-        is UiText.Joined -> parts.joinToString(separator.resolveForNotification()) { it.resolveForNotification() }
     }
 
     private companion object {

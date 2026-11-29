@@ -115,7 +115,21 @@ data class LocalFileEntity(
     val replaceState: DownloadState? = null,
     /** 差し替えを予約したときの一覧の版。落とし終えたら [sourceVersion] に移す。差し替えていなければ null。v11 で追加 */
     val replaceVersion: String? = null,
+    /**
+     * ダウンロードの通知に数える回の印。null なら数えない。落とし終えた時点（`markDone`）で、固定でなく、アプリが前面に無ければ立てる。
+     * 差し替えは触らない。行が消えれば（手元から消えれば）数えなくなる。アプリを前面に出したときなどに全部 null に戻す。v12 で追加
+     */
+    val noticeState: NoticeState? = null,
 )
+
+/** ダウンロードの通知に数える回の、通知に出したかどうか。 */
+enum class NoticeState {
+    /** 数えるが、この回を入れた通知はまだ出していない。 */
+    PENDING,
+
+    /** この回を入れた通知を出した（次に新しい回が落ちたら、この回も合わせた数で出し直す）。 */
+    POSTED,
+}
 /**
  * 再生位置・再生済み。取得元が Jellyfin のブックのライブラリのときは、取得元の UserData と分け合う（**再生の共有**、ADR 0010）。
  * それ以外の取得元では手元だけの記録。
