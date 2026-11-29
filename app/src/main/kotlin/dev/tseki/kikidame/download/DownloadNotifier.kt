@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -26,10 +27,19 @@ import javax.inject.Singleton
 /** ダウンロードの通知の中身。[title] は題、[lines] は本文の行（上から）。 */
 data class DownloadNotificationContent(val title: UiText, val lines: List<UiText>)
 
-/** ダウンロードの通知を出す・消す口。何をいつ出すかは [DownloadNotice] が決める。テストでは偽物に差し替える。 */
+/** 今出ているダウンロードの通知の状態。[episodeCount] は出すときに数えた回の数、[postedAt] は通知の時刻（`Notification.when`、エポックからのミリ秒）。 */
+data class ShownDownloadNotification(val episodeCount: Int, val postedAt: Long)
+
+/** ダウンロードの通知を出す・消す・今の状態を読む口。何をいつ出すかは [DownloadNotice] が決める。テストでは偽物に差し替える。 */
 interface DownloadNotifier {
-    /** 通知を出す（出ていれば置き換える）。出したら true。通知が許可されていない（出せなかった）ときは何もせず false。 */
-    fun show(content: DownloadNotificationContent): Boolean
+    /**
+     * 通知を出す（出ていれば置き換える）。出したら true。通知が許可されていない（出せなかった）ときは何もせず false。
+     * [episodeCount] は [content] が数えた回の数で、[current] で読み返す。[postedAt] は通知の時刻で、null なら今。
+     */
+    fun show(content: DownloadNotificationContent, episodeCount: Int, postedAt: Long? = null): Boolean
+
+    /** 今出ている通知の状態。出ていなければ（利用者が払った・押した後も）null。 */
+    fun current(): ShownDownloadNotification?
 
     /** 出ている通知を消す。出ていなければ何もしない。 */
     fun cancel()
@@ -47,7 +57,7 @@ interface DownloadNotifier {
 class AndroidDownloadNotifier @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : DownloadNotifier {
-    override fun show(content: DownloadNotificationContent): Boolean {
+    override fun show(content: DownloadNotificationContent, episodeCount: Int, postedAt: Long?): Boolean {
         if (!canPost()) return false
         ensureChannel()
         val open = PendingIntent.getActivity(
@@ -69,6 +79,8 @@ class AndroidDownloadNotifier @Inject constructor(
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(open)
             .setAutoCancel(true)
+            .addExtras(Bundle().apply { putInt(EXTRA_EPISODE_COUNT, episodeCount) })
+            .apply { if (postedAt != null) setWhen(postedAt) }
             .build()
         return try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
@@ -78,6 +90,12 @@ class AndroidDownloadNotifier @Inject constructor(
             false
         }
     }
+
+    override fun current(): ShownDownloadNotification? =
+        context.getSystemService(NotificationManager::class.java).activeNotifications
+            .firstOrNull { it.id == NOTIFICATION_ID }
+            ?.notification
+            ?.let { ShownDownloadNotification(it.extras.getInt(EXTRA_EPISODE_COUNT), it.`when`) }
 
     override fun cancel() {
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
@@ -99,6 +117,8 @@ class AndroidDownloadNotifier @Inject constructor(
     private companion object {
         const val CHANNEL_ID = "downloads"
         const val NOTIFICATION_ID = 347
+        /** 通知が数えた回の数を持つ extras のキー。`setNumber` はランチャーのバッジに出るので使わない。 */
+        const val EXTRA_EPISODE_COUNT = "dev.tseki.kikidame.extra.DOWNLOAD_EPISODE_COUNT"
     }
 }
 

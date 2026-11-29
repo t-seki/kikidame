@@ -52,8 +52,11 @@ I/O（HTTP・ファイル・DB）はこの関数の外側に置く。
   （行を書いた後で別に覚えると、その間に Worker が止められた回が漏れる。前面かどうかもトランザクションの中で読むので、前面に出るのと重なっても、数え直しの書き込みが後ろに並ぶ）。`downloadedAt` は差し替えでも書き直すので使わない。差し替え（`markReplaced`）はこの列を触らない。
   前面にあるかは `AppForeground` で、`ProcessLifecycleOwner` に付けた `AppForegroundObserver` が書く（WorkManager が裏でプロセスを起こしたときは false のまま）。
   出すのは `DownloadWorker` の待ち行列が空になったときの `DownloadNotice.post`: 手元にあって固定でない数える回を引き直し（消えた回は行ごと無いので数えない）、0 なら通知を消し、`PENDING` の回があれば全部の数で出して `POSTED` にする（無ければ何もしない。利用者が払った通知は、新しい回が落ちるまで戻らない。出せなかったときは `PENDING` のまま）。
+  裏の同期の後には、`SyncWorker` が `refreshInBackground` の後に（成功・失敗・Wi-Fi でない見送りのどれでも）`DownloadNotice.rebuild` を呼び、出ている通知を組み直す（アプリが前面に無い間に手元の回が消えるのはこの同期の中だけで、新しいダウンロードが無ければ `post` は何もしないため）。
+  通知が出ていなければ何もしない（出ているかは `NotificationManager.getActiveNotifications` を通知 ID で絞って確かめる。利用者が払った・押した通知は出し直さない）。組み直すのは、手元にあって固定でない数える回のうち `POSTED` の回だけで（`PENDING` は次の `post` で足す）、0 なら通知を消す。
+  今の通知が数えた回の数（通知の `extras` に持つ。DB には持たない）より減ったときだけ、今の通知の時刻（`Notification.when`）を引き継いで置き換える（減っていなければ触らない）。`noticeState` は書き換えない。
   通知は `download/DownloadNotifier.kt`（チャンネル `downloads`、`IMPORTANCE_LOW`、`InboxStyle`、通知 ID は同期の失敗の通知・再生の通知と別。`deleteIntent` は受けない）。
-  消して数え直す（列を null に戻す）のは `DownloadNotice.clear` で、呼ぶのはアプリを前面に出したとき（`AppForegroundObserver`）と、上の項の「ログアウトと取得元を変えるとき・401」の箇所（`LibraryRefresher.cancelAndAwait` の後と、401 でログアウトする 3 か所）。`post` と `clear` は同時に走らせない
+  消して数え直す（列を null に戻す）のは `DownloadNotice.clear` で、呼ぶのはアプリを前面に出したとき（`AppForegroundObserver`）と、上の項の「ログアウトと取得元を変えるとき・401」の箇所（`LibraryRefresher.cancelAndAwait` の後と、401 でログアウトする 3 か所）。`post`・`rebuild`・`clear` は同時に走らせない
 - **手動削除と同期の往復は仕様として受け入れる**: 同期対象の番組で保持すべき回のファイルを手で消しても、次の同期で落とし直される。削除時にそれを知らせる（文言は [ui.md](../ui.md)）。聴かない回は再生済みにするのが正規の操作。「除外」状態は作らない
 - **同期対象 OFF**: シートを閉じたときの 1 番組の同期でその番組の非固定ファイルが全部消える（`CONTEXT.md`「固定」の定義どおり）。OFF に切り替えるとき手元に非固定の回があれば確認を出す
 - **保持ルール編集**: 各回一覧の同期のシートで、同期対象のスイッチ、「最新 N 回まで保持」（選択式 1 / 3 / 5 / 10 / 20 / 上限なし）、「再生済みなら削除」のスイッチ（後の 2 つは同期 OFF で無効）を編集する。

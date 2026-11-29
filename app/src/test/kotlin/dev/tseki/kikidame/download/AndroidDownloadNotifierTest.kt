@@ -35,7 +35,7 @@ class AndroidDownloadNotifierTest {
     @Test
     fun showsAQuietInboxNotificationOnItsOwnChannel() {
         grant()
-        assertTrue(AndroidDownloadNotifier(context).show(content))
+        assertTrue(AndroidDownloadNotifier(context).show(content, 6))
         assertTrue(AndroidSyncFailureNotifier(context).show(UiText.Res(R.string.sync_error_unreachable)))
 
         val posted = shadowOf(manager).allNotifications
@@ -58,7 +58,7 @@ class AndroidDownloadNotifierTest {
         grant()
         AndroidSyncFailureNotifier(context).show(UiText.Res(R.string.sync_error_unreachable))
         val notifier = AndroidDownloadNotifier(context)
-        notifier.show(content)
+        notifier.show(content, 6)
 
         notifier.cancel()
 
@@ -66,10 +66,46 @@ class AndroidDownloadNotifierTest {
     }
 
     @Test
+    fun currentIsNullWhileTheDownloadNotificationIsNotShown() {
+        grant()
+        AndroidSyncFailureNotifier(context).show(UiText.Res(R.string.sync_error_unreachable))
+        val notifier = AndroidDownloadNotifier(context)
+        assertNull(notifier.current(), "another notification is not the download one")
+
+        notifier.show(content, 6)
+        notifier.cancel()
+
+        assertNull(notifier.current())
+    }
+
+    @Test
+    fun currentReadsTheCountAndTimeOfTheShownNotification() {
+        grant()
+        val notifier = AndroidDownloadNotifier(context)
+
+        notifier.show(content, 6, postedAt = 1_000L)
+
+        assertEquals(ShownDownloadNotification(episodeCount = 6, postedAt = 1_000L), notifier.current())
+    }
+
+    @Test
+    fun replacingWithTheEarlierTimeKeepsIt() {
+        grant()
+        val notifier = AndroidDownloadNotifier(context)
+        notifier.show(content, 6, postedAt = 1_000L)
+
+        notifier.show(content, 5, postedAt = notifier.current()!!.postedAt)
+
+        val notification = shadowOf(manager).allNotifications.single()
+        assertEquals(1_000L, notification.`when`)
+        assertEquals(ShownDownloadNotification(episodeCount = 5, postedAt = 1_000L), notifier.current())
+    }
+
+    @Test
     fun showsNothingWithoutThePermission() {
         shadowOf(context).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
-        assertFalse(AndroidDownloadNotifier(context).show(content))
+        assertFalse(AndroidDownloadNotifier(context).show(content, 6))
         assertEquals(emptyList(), shadowOf(manager).allNotifications)
     }
 }
