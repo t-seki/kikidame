@@ -11,10 +11,12 @@ import kotlinx.coroutines.launch
  * 前後の回への移動・自動遷移で新しい回に入ったとき、保存位置（[PlaybackRules.resumePosition]）へシークする。
  * Media3 のプレイリストは先頭の回にしか開始位置を持てないので、遷移時に補う。
  * プレイリスト差し替え時（[Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED]）は
- * 呼び出し側が開始位置を渡しているので触らない。
+ * 呼び出し側が開始位置を渡しているので、保存位置へはシークしない。
  *
- * 再生の共有（ADR 0010 の決定 5）: 新しい回に入ったら、手元の保存位置へ移った後に [refresh] で取得元の値を 1 回だけ読み、
- * 取得元の値を採ると決まったらその位置へ移り直す（回の再生を始める直前の読み込み。鳴り始めは止めず、読めた後に移る）。
+ * 再生の共有（ADR 0010 の決定 5、ADR 0018）: 新しい回に入ったら、手元の保存位置へ移った後に [refresh] で取得元の値を 1 回だけ読み、
+ * 取得元の値を採ると決まったらその位置へ移り直す（鳴り始めは止めず、読めた後に移る）。
+ * 差し替えで入ったときは、遷移の時点で [Player.getPlayWhenReady] が立っているときだけ読む（再生中・再生し終えて止まっている間に開いた）。
+ * 立っていなければ（一時停止中・初めて積むとき）、続く ▶ で [ReadBeforePlayPlayer] が読むので、ここでは読まない。
  * 共有しない取得元では [refresh] がすぐ null を返す。
  */
 class ResumeOnTransition(
@@ -26,11 +28,13 @@ class ResumeOnTransition(
     fun attach() = player.addListener(this)
     fun detach() = player.removeListener(this)
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) return
+        val replaced = reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
+        // 差し替えで入り、まだ鳴らさないなら、続く ▶ の読み込み（ReadBeforePlayPlayer）に任せる
+        if (replaced && !player.playWhenReady) return
         val episodeId = EpisodeMediaItems.episodeId(mediaItem) ?: return
         val runtime = EpisodeMediaItems.runtimeOf(mediaItem) ?: return
         scope.launch {
-            repository.get(episodeId)?.let { saved -> seekTo(episodeId, saved.position, runtime, evenToStart = false) }
+            if (!replaced) repository.get(episodeId)?.let { saved -> seekTo(episodeId, saved.position, runtime, evenToStart = false) }
             val taken = runCatching { refresh(episodeId) }.getOrNull() ?: return@launch
             // 取得元の値を採ったら、先頭（ほかで聴き終えた・先頭に戻した）でも移る（手元の位置へ移った後なので）
             seekTo(episodeId, taken.position, runtime, evenToStart = true)
