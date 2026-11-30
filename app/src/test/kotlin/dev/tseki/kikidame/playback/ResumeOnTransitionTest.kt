@@ -81,7 +81,7 @@ class ResumeOnTransitionTest {
         player.update { }
         assertEquals(0L, player.currentPosition)
     }
-    /** #95: 鳴らしていなければ、手元の位置へ移るだけで取得元の値は読まない（続く ▶ が読む）。 */
+    /** ADR 0019: 鳴らしていなければ、手元の位置へ移るだけで取得元の値は読まない（続く ▶ が読む）。 */
     @Test
     fun doesNotReadWhilePaused() = runTest(StandardTestDispatcher()) {
         repo.states.value = mapOf(EpisodeId(2) to PlaybackState(EpisodeId(2), 7.minutes, played = false, updatedAt = now))

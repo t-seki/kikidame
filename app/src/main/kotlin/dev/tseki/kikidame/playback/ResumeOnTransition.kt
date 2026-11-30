@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
  * プレイリスト差し替え時（[Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED]）は
  * 呼び出し側が開始位置を渡しているので、保存位置へはシークしない。
  *
- * 再生の共有（ADR 0010 の決定 5、ADR 0018）: 遷移の時点で鳴らしている（[session] の [Player.getPlayWhenReady] が立っている。
+ * 再生の共有（ADR 0010 の決定 5、ADR 0018、ADR 0019）: 遷移の時点で鳴らしている（[session] の [Player.getPlayWhenReady] が立っている。
  * 再生し終えて止まっている間と、▶ の読み込みを待っている間も含む）ときだけ、別の回に入ったら手元の保存位置へ移った後に
  * [refresh] で取得元の値を 1 回だけ読み、取得元の値を採ると決まったらその位置へ移り直す（鳴り始めは止めず、読めた後に移る）。
  * 鳴らしていなければ（一時停止中・初めて積むとき）、どの理由の遷移でも、続く ▶ で [ReadBeforePlayPlayer] が読むので、ここでは読まない。
@@ -43,7 +43,7 @@ class ResumeOnTransition(
         // 差し替えでも、聴いている回の項目を差し替えただけ（画像を載せる EpisodeImageAttacher など）なら、別の回に入っていない
         if (replaced && episodeId == previous) return
         if (episodeId == null) return
-        // まだ鳴らさないなら、続く ▶ の読み込み（ReadBeforePlayPlayer）に任せる（#95: 遷移と ▶ で 2 回読まない）
+        // まだ鳴らさないなら、続く ▶ の読み込み（ReadBeforePlayPlayer）に任せる（遷移と ▶ で 2 回読まない。ADR 0019）
         val read = session.playWhenReady
         if (replaced && !read) return
         val runtime = EpisodeMediaItems.runtimeOf(mediaItem) ?: return

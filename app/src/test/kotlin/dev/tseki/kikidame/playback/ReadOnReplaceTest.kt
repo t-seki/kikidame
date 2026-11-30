@@ -161,7 +161,7 @@ class ReadOnReplaceTest {
         assertEquals(listOf(EpisodeId(2)), reads)
     }
 
-    /** #95: 一時停止中に同じ並びの回を開いて（包みが seek に替える）▶ すると、▶ の時点で 1 回だけ読み、取得元の位置へ移る。 */
+    /** ADR 0019: 一時停止中に同じ並びの回を開いて（包みが seek に替える）▶ すると、▶ の時点で 1 回だけ読み、取得元の位置へ移る。 */
     @Test
     fun openingInTheSameQueueWhilePausedThenPlayingReadsOnce() = runTest(StandardTestDispatcher()) {
         val player = load(1, 2, playing = false)
@@ -175,7 +175,7 @@ class ReadOnReplaceTest {
         assertTrue(inner.playWhenReady)
     }
 
-    /** #95: 一時停止中に次へ・前へで回を移っても遷移の時点では読まず、続く ▶ で 1 回だけ読む。 */
+    /** ADR 0019: 一時停止中に次へ・前へで回を移っても遷移の時点では読まず、続く ▶ で 1 回だけ読む。 */
     @Test
     fun movingWhilePausedThenPlayingReadsOnce() = runTest(StandardTestDispatcher()) {
         val player = load(1, 2, playing = false)
@@ -193,7 +193,7 @@ class ReadOnReplaceTest {
         assertEquals(listOf(EpisodeId(1)), reads)
     }
 
-    /** #95: ▶ の読み込みを待っている間に次へで入った回は、鳴らそうとしているので遷移の側で 1 回読み、採ればその位置へ移る。 */
+    /** ADR 0019: ▶ の読み込みを待っている間に次へで入った回は、鳴らそうとしているので遷移の側で 1 回読み、採ればその位置へ移る。 */
     @Test
     fun movingWhileWaitingForPlayReadsTheNewEpisode() = runTest(StandardTestDispatcher()) {
         val player = load(1, 2, playing = false)
