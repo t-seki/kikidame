@@ -288,6 +288,12 @@
     <string name="player_sleep">Sleep</string>
     <!-- Button under the seek bar and title of the chapter list sheet -->
     <string name="player_chapters">Chapters</string>
+    <!-- Content description of the ⋮ button in the player's top app bar -->
+    <string name="player_more">More options</string>
+    <!-- Item in the player's ⋮ menu for an unplayed episode -->
+    <string name="player_mark_played">Mark as played</string>
+    <!-- Item in the player's ⋮ menu for a played episode -->
+    <string name="player_mark_unplayed">Mark as unplayed</string>
     <!-- Sleep timer label when set to stop at the end of the episode -->
     <string name="player_end_of_episode">End of episode</string>
     <string name="player_previous">Previous episode</string>

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
@@ -31,8 +32,9 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ModalBottomSheet
@@ -56,6 +58,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -142,6 +147,7 @@ internal fun PlayerContent(
     var showSpeedSheet by remember { mutableStateOf(false) }
     var showSleepSheet by remember { mutableStateOf(false) }
     var showChapterSheet by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -149,6 +155,22 @@ internal fun PlayerContent(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                    }
+                },
+                actions = {
+                    // 押すことが少なく、誤タップを避けたい操作は ⋮ に置く（docs/ui.md の「再生画面」）。項目は再生済みの切り替えだけ。
+                    // 文言は押すとどうなるか（「再生済みにする」「未再生にする」）。Snackbar は出さない（印が出る・消えることで結果が見えるため）
+                    Box {
+                        IconButton(onClick = { showMenu = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.player_more))
+                        }
+                        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(if (played) R.string.player_mark_unplayed else R.string.player_mark_played)) },
+                                onClick = { onSetPlayed(!played); showMenu = false },
+                                enabled = state.episodeId != null,
+                            )
+                        }
                     }
                 },
             )
@@ -208,17 +230,14 @@ internal fun PlayerContent(
                 positionMs = swipeTargetMs ?: state.positionMs,
                 durationMs = state.durationMs,
                 onSeek = onSeek,
+                // 読み込み前（各回の ID が無い）は出さない
+                played = played && state.episodeId != null,
             )
-            // シークバーの下: 倍速・再生済み・スリープタイマーを中央 3 列に。チャプターのある回だけ 4 列目にチャプター。
-            // 片手で使うので、親指が届かない TopAppBar ではなく主操作のすぐ上にまとめる。
+            // シークバーの下: 倍速・スリープタイマーを中央 2 列に。チャプターのある回だけ 3 列目にチャプター。
+            // 片手で使うので、親指が届かない TopAppBar ではなく主操作のすぐ上にまとめる（再生済みの切り替えはまれな操作なので、ここではなく ⋮ に置く）。
             // アイコンの contentDescription はラベルが名前にならないもの（倍速の「1×」、スリープの残り時間）にだけ文脈を足す
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 SubAction(Icons.Filled.Speed, contentDescription = stringResource(R.string.player_speed), label = PlaybackSpeed.label(speed)) { showSpeedSheet = true }
-                if (played) {
-                    SubAction(Icons.Default.CheckCircle, contentDescription = null, label = stringResource(R.string.common_played), enabled = state.episodeId != null) { onSetPlayed(false) }
-                } else {
-                    SubAction(Icons.Outlined.Circle, contentDescription = null, label = stringResource(R.string.common_unplayed), enabled = state.episodeId != null) { onSetPlayed(true) }
-                }
                 val sleepLabel = sleepTimerLabel
                 if (sleepLabel != null) {
                     SubAction(Icons.Filled.Bedtime, contentDescription = stringResource(R.string.player_sleep_timer), label = sleepLabel.resolve()) { showSleepSheet = true }
@@ -273,7 +292,7 @@ internal fun PlayerContent(
         )
     }
 }
-/** シークバー下の 3〜4 列の 1 つ。アイコン＋短いラベル。左右のパディングを詰めて、3 列のときは、狭い画面（360dp）でも `1.75×` `再生済み` `1:00:00` が並ぶことを確かめた。4 列（チャプターのある回）は 360dp でも英語でも収まるか未確認。 */
+/** シークバー下の 2〜3 列の 1 つ。アイコン＋短いラベル。左右のパディングを詰めている（再生済みを含む 3 列のころに、狭い画面（360dp）でも `1.75×` `再生済み` `1:00:00` が並ぶことを確かめた）。 */
 @Composable
 private fun SubAction(icon: ImageVector, contentDescription: String?, label: String, enabled: Boolean = true, onClick: () -> Unit) {
     TextButton(onClick = onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
@@ -363,9 +382,12 @@ private fun SleepTimerSheet(
     }
 }
 
-/** ドラッグ中は指の位置を表示し、離した時点で 1 回だけシークする。時間は titleMedium（labelMedium は小さくて読みにくかった。大きな時間表示は見送り）。 */
+/**
+ * ドラッグ中は指の位置を表示し、離した時点で 1 回だけシークする。時間は titleMedium（labelMedium は小さくて読みにくかった。大きな時間表示は見送り）。
+ * [played] のときは、時間の行の真ん中に再生済みの印（[PlayedMark]）を出す。
+ */
 @Composable
-private fun SeekBar(positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit) {
+private fun SeekBar(positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit, played: Boolean = false) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     val shown = dragging ?: positionMs.toFloat()
     Column(Modifier.fillMaxWidth()) {
@@ -379,9 +401,75 @@ private fun SeekBar(positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit) 
             valueRange = 0f..durationMs.coerceAtLeast(1).toFloat(),
             enabled = durationMs > 0,
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(shown.toLong().milliseconds.toClockText(), style = MaterialTheme.typography.titleMedium)
-            Text(durationMs.milliseconds.toClockText(), style = MaterialTheme.typography.titleMedium)
+        TimeRow(
+            elapsed = { Text(shown.toLong().milliseconds.toClockText(), style = MaterialTheme.typography.titleMedium) },
+            duration = { Text(durationMs.milliseconds.toClockText(), style = MaterialTheme.typography.titleMedium) },
+            center = { if (played) PlayedMark() },
+        )
+    }
+}
+
+/** 時間の行で、真ん中の印と左右の時間のあいだに空ける最小の幅。 */
+private val TimeRowGap = 8.dp
+
+/**
+ * 時間の行。左に [elapsed]、右に [duration]、真ん中に [center]。
+ * 行の高さは左右の時間だけで決める（真ん中の印が出ても消えても、ほかの要素が動かないように）。
+ * [center] には、行の真ん中に置いても左右の時間と [TimeRowGap] 以上離れる幅だけを渡す（収まり方は [center] 側で決める）。
+ */
+@Composable
+private fun TimeRow(elapsed: @Composable () -> Unit, duration: @Composable () -> Unit, center: @Composable () -> Unit) {
+    Layout(
+        contents = listOf(elapsed, duration, center),
+        modifier = Modifier.fillMaxWidth(),
+    ) { (elapsedMeasurables, durationMeasurables, centerMeasurables), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val left = elapsedMeasurables.map { it.measure(loose) }
+        val right = durationMeasurables.map { it.measure(loose) }
+        val width = constraints.maxWidth
+        val height = (left + right).maxOfOrNull { it.height } ?: 0
+        val side = maxOf(left.maxOfOrNull { it.width } ?: 0, right.maxOfOrNull { it.width } ?: 0)
+        val centerMax = (width - 2 * (side + TimeRowGap.roundToPx())).coerceAtLeast(0)
+        val middle = centerMeasurables.map { it.measure(loose.copy(maxWidth = centerMax)) }
+        layout(width, height) {
+            left.forEach { it.placeRelative(0, (height - it.height) / 2) }
+            right.forEach { it.placeRelative(width - it.width, (height - it.height) / 2) }
+            middle.forEach { it.placeRelative((width - it.width) / 2, (height - it.height) / 2) }
+        }
+    }
+}
+
+/**
+ * 再生済みの印。チェックのアイコンと「再生済み」。押せない。
+ * 渡された幅に文字まで収まらないとき（1 時間を超える尺、大きな文字サイズ、狭い画面、長い訳語）は、文字を落としてアイコンだけにする（折り返さない）。
+ * アイコンも収まらなければ何も置かない。読み上げはどの形でも「再生済み」で、押せる要素としては案内しない。
+ */
+@Composable
+private fun PlayedMark() {
+    val label = stringResource(R.string.common_played)
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Layout(
+        content = {
+            Icon(Icons.Filled.CheckCircle, contentDescription = null, Modifier.size(18.dp), tint = color)
+            Text(label, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1, softWrap = false)
+        },
+        modifier = Modifier.clearAndSetSemantics { contentDescription = label },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0, maxWidth = Int.MAX_VALUE)
+        val icon = measurables[0].measure(loose)
+        val text = measurables[1].measure(loose)
+        val gap = 4.dp.roundToPx()
+        val withText = icon.width + gap + text.width
+        when {
+            withText <= constraints.maxWidth -> {
+                val height = maxOf(icon.height, text.height)
+                layout(withText, height) {
+                    icon.placeRelative(0, (height - icon.height) / 2)
+                    text.placeRelative(icon.width + gap, (height - text.height) / 2)
+                }
+            }
+            icon.width <= constraints.maxWidth -> layout(icon.width, icon.height) { icon.placeRelative(0, 0) }
+            else -> layout(0, 0) {}
         }
     }
 }
@@ -434,6 +522,7 @@ private fun PlayerContentPreviewHost(
     }
 }
 
+/** 未再生。時間の行の真ん中には何も出ない。 */
 @Preview(showBackground = true)
 @Composable
 private fun PlayerContentPreview() {
@@ -461,7 +550,7 @@ private fun PlayerContentWithImageShortScreenPreview() {
     PlayerContentPreviewHost(previewState, programImage = previewProgramImage)
 }
 
-/** 再生済み・一時停止中・スリープタイマーを設定中。 */
+/** 再生済み・一時停止中・スリープタイマーを設定中。時間の行の真ん中に「✓再生済み」の印。 */
 @Preview(showBackground = true)
 @Composable
 private fun PlayerContentPlayedPreview() {
@@ -482,13 +571,27 @@ private fun PlayerContentUnknownDurationPreview() {
     )
 }
 
-/** チャプターのある回。題の行に今のチャプターの題、4 列目に「チャプター」。 */
+private val previewChapters = listOf(EpisodeChapter(0, "オープニング"), EpisodeChapter(600_000, "ふつおたのコーナー"), EpisodeChapter(2_400_000, "エンディング"))
+
+/** チャプターのある回。題の行に今のチャプターの題、3 列目に「チャプター」。 */
 @Preview(showBackground = true)
 @Composable
 private fun PlayerContentWithChaptersPreview() {
-    PlayerContentPreviewHost(
-        previewState.copy(chapters = listOf(EpisodeChapter(0, "オープニング"), EpisodeChapter(600_000, "ふつおたのコーナー"), EpisodeChapter(2_400_000, "エンディング"))),
-    )
+    PlayerContentPreviewHost(previewState.copy(chapters = previewChapters))
+}
+
+/** 再生済みかつチャプターのある回。列は `倍速 ｜ スリープ ｜ チャプター` のまま、時間の行の真ん中に印。 */
+@Preview(showBackground = true)
+@Composable
+private fun PlayerContentPlayedWithChaptersPreview() {
+    PlayerContentPreviewHost(previewState.copy(chapters = previewChapters), played = true)
+}
+
+/** 再生済み・1 時間を超える尺・狭い画面（360dp）・大きな文字。時間の行に文字まで収まらないので、印はアイコンだけになる。 */
+@Preview(showBackground = true, widthDp = 360, heightDp = 780, fontScale = 1.5f)
+@Composable
+private fun PlayerContentPlayedLongNarrowLargeFontPreview() {
+    PlayerContentPreviewHost(previewState.copy(positionMs = 4_325_000L, durationMs = 5_430_000L), played = true)
 }
 
 /** 再生できなかった。 */
