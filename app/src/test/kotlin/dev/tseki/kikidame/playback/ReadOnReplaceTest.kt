@@ -100,7 +100,7 @@ class ReadOnReplaceTest {
         settle()
     }
 
-    /** #92 の穴: 再生中に差し替えで別の回を開いても、取得元の値を読み、採ると決まったらその位置へ移る。 */
+    /** 直した穴: 再生中に差し替えで別の回を開いても、取得元の値を読み、採ると決まったらその位置へ移る。 */
     @Test
     fun replacingWhilePlayingReadsAndMovesToTheServerPosition() = runTest(StandardTestDispatcher()) {
         val player = load(1, 2, playing = true)
