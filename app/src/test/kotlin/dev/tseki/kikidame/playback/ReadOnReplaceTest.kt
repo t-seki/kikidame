@@ -179,4 +179,21 @@ class ReadOnReplaceTest {
         assertEquals("4", inner.currentMediaItem?.mediaId)
         assertEquals(emptyList(), seeks)
     }
+
+    /** 聴いている回の項目の差し替え（画像を載せる [EpisodeImageAttacher]）では読まない（同じ回に入り直しただけ）。 */
+    @Test
+    fun replacingTheCurrentItemOfTheSameEpisodeDoesNotRead() = runTest(StandardTestDispatcher()) {
+        load(1, 2, playing = true)
+        answers[EpisodeId(1)] = CompletableDeferred(taken(1))
+        val current = inner.currentMediaItem!!
+        val withArtwork = current.buildUpon()
+            .setMediaMetadata(current.mediaMetadata.buildUpon().setArtworkData(byteArrayOf(1), MediaMetadata.PICTURE_TYPE_FRONT_COVER).build())
+            .build()
+
+        inner.replaceMediaItem(inner.currentMediaItemIndex, withArtwork)
+        settle()
+
+        assertEquals(emptyList(), reads)
+        assertEquals(emptyList(), seeks)
+    }
 }
