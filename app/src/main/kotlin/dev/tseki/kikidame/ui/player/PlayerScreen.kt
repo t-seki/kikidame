@@ -2,6 +2,7 @@ package dev.tseki.kikidame.ui.player
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ModalBottomSheet
@@ -59,6 +61,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.pluralStringResource
@@ -119,7 +123,7 @@ fun PlayerScreen(onBack: () -> Unit, viewModel: PlayerViewModel = hiltViewModel(
  * 再生画面の中身。ViewModel を受け取らず、値とラムダだけで描く（プレビューから呼べるように）。
  * [swipeSeek] はふつう既定値のまま（[state] の位置・尺と [onSeek] で動く）。プレビューではスワイプ中の状態を渡す。
  * [episodeImage]（回の画像。サービスが載せたバイト列）があればそれを、無ければ [programImage] を、タイトルの上の正方形の枠に、切らずに全体を出す（`ContentScale.Fit`。横長、縦長の画像は余りに何も置かない）。幅の 6 割を上限に、縦に収まらなければボタン類を押し出さない大きさまで縮める。
- * 無ければ何も置かない。
+ * ほかの要素を置くと画像の枠に高さが残らないとき（大きな文字サイズなど）と、画像が無いときは、何も置かない（場所も取らない）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -179,95 +183,104 @@ internal fun PlayerContent(
         // 左右スワイプで秒単位のシーク。拾う条件とジェスチャは SwipeSeekState.kt。
         // ドラッグ中は開始時の位置からの差分と目標位置を表示し、指を離した時点で 1 回だけシークする
         val swipeTargetMs = swipeSeek.targetMs
-        Column(
+        // 番組の画像も、スワイプのシークを拾う範囲（この ImageAboveContent）に含める。画像の枠は、ほかの要素を置いた残りの高さに収める
+        ImageAboveContent(
+            image = if (episodeImage != null || programImage != null) {
+                {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (episodeImage != null) EpisodeImageView(episodeImage, Modifier.aspectRatio(1f), ContentScale.Fit)
+                        else if (programImage != null) ProgramImageView(programImage, Modifier.aspectRatio(1f), ContentScale.Fit)
+                    }
+                }
+            } else {
+                null
+            },
+            gap = 16.dp,
+            imageWidthFraction = 0.6f,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .swipeToSeek(swipeSeek)
                 .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
         ) {
-            // 番組の画像。スワイプのシークを拾う範囲（この Column）に含める。weight(fill = false) で、ほかの要素を置いた残りの高さを上限にする
-            if (episodeImage != null || programImage != null) {
-                Box(Modifier.weight(1f, fill = false).fillMaxWidth(0.6f), contentAlignment = Alignment.Center) {
-                    if (episodeImage != null) EpisodeImageView(episodeImage, Modifier.aspectRatio(1f), ContentScale.Fit)
-                    else if (programImage != null) ProgramImageView(programImage, Modifier.aspectRatio(1f), ContentScale.Fit)
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(state.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                // `配信元 · 出演者`。無い回や読み込み前も 1 行分の場所は確保して、回が進んだときにタイトルが跳ねないようにする
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    subtitle?.resolve() ?: " ",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                state.error?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it.resolve(), color = MaterialTheme.colorScheme.error)
                 }
-                Spacer(Modifier.height(16.dp))
-            }
-            Text(state.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-            // `配信元 · 出演者`。無い回や読み込み前も 1 行分の場所は確保して、回が進んだときにタイトルが跳ねないようにする
-            Spacer(Modifier.height(4.dp))
-            Text(
-                subtitle?.resolve() ?: " ",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            state.error?.let {
                 Spacer(Modifier.height(8.dp))
-                Text(it.resolve(), color = MaterialTheme.colorScheme.error)
-            }
-            Spacer(Modifier.height(8.dp))
-            // スワイプ中は差分と目標位置（primary）、普段は今のチャプターの題（控えめな色で 1 行。1 行に収まらないときだけ `basicMarquee` で横に流す（回数は限らず、各回の間に 2.5 秒止まる）。スワイプ中は流さない）。
-            // チャプターの無い回・最初のチャプターの前は空白。場所は常に確保してレイアウトが跳ねないようにする
-            val chapterTitle = currentChapter(state.chapters, state.positionMs)?.title
-            Text(
-                text = swipeTargetMs?.let { "${SwipeSeek.deltaText(it - swipeSeek.startMs).resolve()} → ${it.milliseconds.toClockText()}" }
-                    ?: chapterTitle?.takeIf { it.isNotEmpty() }
-                    ?: " ",
-                style = MaterialTheme.typography.titleMedium,
-                color = if (swipeTargetMs != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .alpha(if (swipeTargetMs != null || !chapterTitle.isNullOrEmpty()) 1f else 0f)
-                    .then(if (swipeTargetMs == null) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2_500) else Modifier),
-            )
-            Spacer(Modifier.height(24.dp))
-            SeekBar(
-                positionMs = swipeTargetMs ?: state.positionMs,
-                durationMs = state.durationMs,
-                onSeek = onSeek,
-                // 読み込み前（各回の ID が無い）は出さない
-                played = played && state.episodeId != null,
-            )
-            // シークバーの下: 倍速・スリープタイマーを中央 2 列に。チャプターのある回だけ 3 列目にチャプター。
-            // 片手で使うので、親指が届かない TopAppBar ではなく主操作のすぐ上にまとめる（再生済みの切り替えはまれな操作なので、ここではなく ⋮ に置く）。
-            // アイコンの contentDescription はラベルが名前にならないもの（倍速の「1×」、スリープの残り時間）にだけ文脈を足す
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                SubAction(Icons.Filled.Speed, contentDescription = stringResource(R.string.player_speed), label = PlaybackSpeed.label(speed)) { showSpeedSheet = true }
+                // スワイプ中は差分と目標位置（primary）、普段は今のチャプターの題（控えめな色で 1 行。1 行に収まらないときだけ `basicMarquee` で横に流す（回数は限らず、各回の間に 2.5 秒止まる）。スワイプ中は流さない）。
+                // チャプターの無い回・最初のチャプターの前は空白。場所は常に確保してレイアウトが跳ねないようにする
+                val chapterTitle = currentChapter(state.chapters, state.positionMs)?.title
+                Text(
+                    text = swipeTargetMs?.let { "${SwipeSeek.deltaText(it - swipeSeek.startMs).resolve()} → ${it.milliseconds.toClockText()}" }
+                        ?: chapterTitle?.takeIf { it.isNotEmpty() }
+                        ?: " ",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (swipeTargetMs != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .alpha(if (swipeTargetMs != null || !chapterTitle.isNullOrEmpty()) 1f else 0f)
+                        .then(if (swipeTargetMs == null) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2_500) else Modifier),
+                )
+                Spacer(Modifier.height(24.dp))
+                SeekBar(
+                    positionMs = swipeTargetMs ?: state.positionMs,
+                    durationMs = state.durationMs,
+                    onSeek = onSeek,
+                    // 読み込み前（各回の ID が無い）は出さない
+                    played = played && state.episodeId != null,
+                )
+                // シークバーの下: 倍速・スリープタイマーを中央 2 列に。チャプターのある回だけ 3 列目にチャプター。
+                // 片手で使うので、親指が届かない TopAppBar ではなく主操作のすぐ上にまとめる（再生済みの切り替えはまれな操作なので、ここではなく ⋮ に置く）。
+                // アイコンの contentDescription はラベルが名前にならないもの（倍速の「1×」、スリープの残り時間）と、ラベルを落としたものにだけ付ける
                 val sleepLabel = sleepTimerLabel
-                if (sleepLabel != null) {
-                    SubAction(Icons.Filled.Bedtime, contentDescription = stringResource(R.string.player_sleep_timer), label = sleepLabel.resolve()) { showSleepSheet = true }
-                } else {
-                    SubAction(Icons.Outlined.Bedtime, contentDescription = null, label = stringResource(R.string.player_sleep)) { showSleepSheet = true }
-                }
-                if (state.chapters.isNotEmpty()) {
-                    SubAction(Icons.AutoMirrored.Filled.List, contentDescription = null, label = stringResource(R.string.player_chapters)) { showChapterSheet = true }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IconButton(onClick = onPrevious, enabled = state.hasPrevious) {
-                    Icon(Icons.Default.SkipPrevious, contentDescription = stringResource(R.string.player_previous), Modifier.size(32.dp))
-                }
-                IconButton(onClick = onSeekBack) {
-                    Icon(Icons.Default.Replay10, contentDescription = stringResource(R.string.player_seek_back), Modifier.size(32.dp))
-                }
-                FilledIconButton(onClick = onTogglePlayPause, modifier = Modifier.size(72.dp)) {
-                    if (state.isPlaying) {
-                        Icon(Icons.Default.Pause, contentDescription = stringResource(R.string.common_pause), Modifier.size(40.dp))
-                    } else {
-                        Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.common_play), Modifier.size(40.dp))
+                SubActionRow(
+                    listOfNotNull(
+                        SubActionItem(Icons.Filled.Speed, stringResource(R.string.player_speed), PlaybackSpeed.label(speed), labelIsName = false) { showSpeedSheet = true },
+                        if (sleepLabel != null) {
+                            SubActionItem(Icons.Filled.Bedtime, stringResource(R.string.player_sleep_timer), sleepLabel.resolve(), labelIsName = false) { showSleepSheet = true }
+                        } else {
+                            SubActionItem(Icons.Outlined.Bedtime, stringResource(R.string.player_sleep), stringResource(R.string.player_sleep), labelIsName = true) { showSleepSheet = true }
+                        },
+                        if (state.chapters.isNotEmpty()) {
+                            SubActionItem(Icons.AutoMirrored.Filled.List, stringResource(R.string.player_chapters), stringResource(R.string.player_chapters), labelIsName = true) { showChapterSheet = true }
+                        } else {
+                            null
+                        },
+                    ),
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconButton(onClick = onPrevious, enabled = state.hasPrevious) {
+                        Icon(Icons.Default.SkipPrevious, contentDescription = stringResource(R.string.player_previous), Modifier.size(32.dp))
                     }
-                }
-                IconButton(onClick = onSeekForward) {
-                    Icon(Icons.Default.Forward10, contentDescription = stringResource(R.string.player_seek_forward), Modifier.size(32.dp))
-                }
-                IconButton(onClick = onNext, enabled = state.hasNext) {
-                    Icon(Icons.Default.SkipNext, contentDescription = stringResource(R.string.player_next), Modifier.size(32.dp))
+                    IconButton(onClick = onSeekBack) {
+                        Icon(Icons.Default.Replay10, contentDescription = stringResource(R.string.player_seek_back), Modifier.size(32.dp))
+                    }
+                    FilledIconButton(onClick = onTogglePlayPause, modifier = Modifier.size(72.dp)) {
+                        if (state.isPlaying) {
+                            Icon(Icons.Default.Pause, contentDescription = stringResource(R.string.common_pause), Modifier.size(40.dp))
+                        } else {
+                            Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.common_play), Modifier.size(40.dp))
+                        }
+                    }
+                    IconButton(onClick = onSeekForward) {
+                        Icon(Icons.Default.Forward10, contentDescription = stringResource(R.string.player_seek_forward), Modifier.size(32.dp))
+                    }
+                    IconButton(onClick = onNext, enabled = state.hasNext) {
+                        Icon(Icons.Default.SkipNext, contentDescription = stringResource(R.string.player_next), Modifier.size(32.dp))
+                    }
                 }
             }
         }
@@ -292,13 +305,60 @@ internal fun PlayerContent(
         )
     }
 }
-/** シークバー下の 2〜3 列の 1 つ。アイコン＋短いラベル。左右のパディングを詰めている（再生済みを含む 3 列のころに、狭い画面（360dp）でも `1.75×` `再生済み` `1:00:00` が並ぶことを確かめた）。 */
+/**
+ * シークバー下の 2〜3 列の 1 つ。[label] はボタンに出す文字、[name] はそのボタンの名前（読み上げ）。
+ * [labelIsName] は [label] が名前そのものか（「スリープ」「チャプター」）。名前のラベルは、列に収まらないときに落としてよい。
+ */
+private class SubActionItem(val icon: ImageVector, val name: String, val label: String, val labelIsName: Boolean, val onClick: () -> Unit)
+
+/**
+ * シークバーの下の列。並べ方は `SpaceEvenly`。1 行に収まらないときは、名前のラベルを後ろのボタンから（チャプター、スリープの順に）落としてアイコンだけにする。
+ * 値のラベル（倍速の「1×」、スリープの残り時間）は落とさない。行は折り返さない。落としたボタンの読み上げは名前（「チャプター」「スリープ」）のまま。
+ * 幅は [SubAction] の詰め物と文字の幅から見積もる（[subActionLabelsToDrop]）。
+ */
 @Composable
-private fun SubAction(icon: ImageVector, contentDescription: String?, label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    TextButton(onClick = onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
-        Icon(icon, contentDescription = contentDescription, Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge)
+private fun SubActionRow(items: List<SubActionItem>) {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val dropped = with(density) {
+            val minWidth = ButtonDefaults.MinWidth.roundToPx()
+            val padding = (SubActionPadding * 2).roundToPx()
+            val icon = SubActionIconSize.roundToPx()
+            val gap = SubActionLabelGap.roundToPx()
+            subActionLabelsToDrop(
+                available = constraints.maxWidth,
+                labeled = items.map { maxOf(minWidth, padding + icon + gap + measurer.measure(it.label, style, maxLines = 1, softWrap = false).size.width) },
+                iconOnly = items.map { maxOf(minWidth, padding + icon) },
+                dropOrder = items.indices.filter { items[it].labelIsName }.reversed(),
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            items.forEachIndexed { index, item ->
+                if (index in dropped) {
+                    SubAction(item.icon, contentDescription = item.name, label = null, onClick = item.onClick)
+                } else {
+                    SubAction(item.icon, contentDescription = if (item.labelIsName) null else item.name, label = item.label, onClick = item.onClick)
+                }
+            }
+        }
+    }
+}
+
+private val SubActionPadding = 8.dp
+private val SubActionIconSize = 18.dp
+private val SubActionLabelGap = 6.dp
+
+/** シークバー下の列の 1 つ。アイコン＋短いラベル（[label] が null ならアイコンだけ）。左右のパディングを詰めている。ラベルは折り返さない。 */
+@Composable
+private fun SubAction(icon: ImageVector, contentDescription: String?, label: String?, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = SubActionPadding, vertical = SubActionPadding)) {
+        Icon(icon, contentDescription = contentDescription, Modifier.size(SubActionIconSize))
+        if (label != null) {
+            Spacer(Modifier.width(SubActionLabelGap))
+            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+        }
     }
 }
 /**
@@ -592,6 +652,20 @@ private fun PlayerContentPlayedWithChaptersPreview() {
 @Composable
 private fun PlayerContentPlayedLongNarrowLargeFontPreview() {
     PlayerContentPreviewHost(previewState.copy(positionMs = 4_325_000L, durationMs = 5_430_000L), played = true)
+}
+
+/**
+ * 番組の画像あり・チャプターあり・3 時間を超える尺・長い配信元と出演者・狭い画面（360dp）・文字サイズ 2.0。
+ * ほかの要素で高さを使い切るので画像の枠は置かれず、列は「チャプター」「スリープ」のラベルを落としてアイコンだけになる（倍速の値は出たまま）。
+ */
+@Preview(showBackground = true, widthDp = 360, heightDp = 780, fontScale = 2f)
+@Composable
+private fun PlayerContentWithImageChaptersLongSubtitleNarrowHugeFontPreview() {
+    PlayerContentPreviewHost(
+        previewState.copy(chapters = previewChapters, positionMs = 4_325_000L, durationMs = 13_500_000L),
+        subtitle = UiText.Plain("とても長い名前のラジオ局のポッドキャスト配信部 · 山田太郎、鈴木花子、佐藤次郎、田中三郎、高橋四郎"),
+        programImage = previewProgramImage,
+    )
 }
 
 /** 再生できなかった。 */
