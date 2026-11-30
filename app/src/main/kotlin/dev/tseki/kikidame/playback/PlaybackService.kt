@@ -76,6 +76,7 @@ class PlaybackService : MediaLibraryService() {
     private var speedJob: Job? = null
     private var sleepTimerRunner: SleepTimerRunner? = null
     private lateinit var browseTree: BrowseTree
+    private lateinit var mediaItemResolver: MediaItemResolver
     /**
      * 再生に失敗したら（原因を問わず）キューを空にし、理由を UI へ渡す。空にすれば聴いている回も無くなり、
      * ミニプレイヤーと通知が消える。典型は、聴き終えて止まっている回を同期が消した後に ▶ を押してファイルが無い場合。
@@ -94,6 +95,7 @@ class PlaybackService : MediaLibraryService() {
     }
     override fun onCreate() {
         super.onCreate()
+        mediaItemResolver = MediaItemResolver(libraryRepository)
         browseTree = BrowseTree(
             libraryRepository,
             BrowseTree.Labels(
@@ -121,7 +123,8 @@ class PlaybackService : MediaLibraryService() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        // 再生の共有（ADR 0010）: セッションには ▶ の直前に取得元の値を読むプレイヤーを渡す。ほかの部品は ExoPlayer を直接見る
+        // セッションには、▶ の直前に取得元の値を読み（再生の共有、ADR 0010）、今のキューと同じ並びの setMediaItems を seek に替える
+        // プレイヤーを渡す。ほかの部品は ExoPlayer を直接見る
         val sessionPlayer = ReadBeforePlayPlayer(player, scope, playbackSharing::refreshBeforePlay)
         // ▶ の直前の読み込みを待っている間に出力先が外れたら、待っていた ▶ を取り消す。鳴っている最中は ExoPlayer の
         // setHandleAudioBecomingNoisy(true) に任せる（sessionPlayer は待っていなければ何もしない）
@@ -215,11 +218,12 @@ class PlaybackService : MediaLibraryService() {
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
             mediaItems: List<MediaItem>,
-        ): ListenableFuture<List<MediaItem>> = scope.future { resolve(mediaItems) }
+        ): ListenableFuture<List<MediaItem>> = scope.future { mediaItemResolver.resolve(mediaItems) }
         /**
          * Auto で各回を選ぶと、その 1 件だけが `setMediaItems` で来る。アプリの再生画面（`PlayerViewModel.open`）と同じく、
          * 番組の手元にある回を古い順に全部積み、その回から、保存位置の規則（[PlaybackRules.resumePosition]）で始める（[ProgramQueue]）。
-         * それ以外（複数件・開始位置の指定あり）は来たものをそのまま解決する。
+         * それ以外（複数件・開始位置の指定あり）は来たものを解決し、項目が落ちたら開始の index を目当ての回に付け直す
+         * （[MediaItemResolver]）。どちらの結果も、今のキューと同じ並びなら、セッションのプレイヤーが seek に替える（[ReadBeforePlayPlayer]）。
          */
         override fun onSetMediaItems(
             mediaSession: MediaSession,
@@ -231,7 +235,7 @@ class PlaybackService : MediaLibraryService() {
             val single = mediaItems.singleOrNull()?.takeIf { startIndex == C.INDEX_UNSET && startPositionMs == C.TIME_UNSET }
             val episodeId = EpisodeMediaItems.episodeId(single)
             if (single == null || episodeId == null) {
-                return@future MediaSession.MediaItemsWithStartPosition(resolve(mediaItems), startIndex, startPositionMs)
+                return@future mediaItemResolver.resolve(mediaItems, startIndex, startPositionMs)
             }
             val target = libraryRepository.getEpisode(episodeId)?.takeIf { it.isPlayable }
                 ?: return@future MediaSession.MediaItemsWithStartPosition(emptyList(), C.INDEX_UNSET, C.TIME_UNSET)
@@ -255,12 +259,6 @@ class PlaybackService : MediaLibraryService() {
         private suspend fun programQueueStartingAt(target: EpisodeWithState): MediaSession.MediaItemsWithStartPosition {
             val start = programQueue.startingAt(target)
             return MediaSession.MediaItemsWithStartPosition(start.items, start.index, start.startMs)
-        }
-        private suspend fun resolve(mediaItems: List<MediaItem>): List<MediaItem> = mediaItems.mapNotNull { item ->
-            val episodeId = EpisodeMediaItems.episodeId(item) ?: return@mapNotNull null
-            val episode = libraryRepository.getEpisode(episodeId)?.takeIf { it.isPlayable } ?: return@mapNotNull null
-            val program = libraryRepository.getProgram(episode.episode.programId)
-            EpisodeMediaItems.toMediaItem(episode, program)
         }
         /** ルート。「最近」（`isRecent`。端末起動後にシステムが出す再開の候補）は [BrowseTree.recentRoot]。 */
         override fun onGetLibraryRoot(

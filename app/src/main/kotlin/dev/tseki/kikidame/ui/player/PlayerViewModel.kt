@@ -197,7 +197,7 @@ class PlayerViewModel @Inject constructor(
         }
     }
     /**
-     * 指定の回を開く。同じ番組のキューが既に積まれていればその中でシークする。
+     * 指定の回を開く。番組のキューを送る（同じ並びのキューが既に積まれていれば、session のプレイヤーが差し替えずにシークする）。
      * 既にその回を再生中なら何もしない（画面に戻ってきただけ）。その回で止まっている
      * （一時停止・再生終了）なら、再生開始として再開位置の規則を適用してから再生する。
      * [play] が false（ミニプレイヤーから「見に行く」だけ）なら再生を始めない: その回が載っていれば
@@ -226,15 +226,10 @@ class PlayerViewModel @Inject constructor(
             _uiState.update { it.copy(error = UiText.Res(R.string.player_error_file_missing)) }
             return
         }
-        // キューと開始位置は Auto・再開と共通（ProgramQueue）。今のキューと同じなら seekTo だけで済ます
+        // キューと開始位置は Auto・再開と共通（ProgramQueue）。今のキューと同じでも setMediaItems を送る。比べて seek に替えるのは
+        // session のプレイヤー（ReadBeforePlayPlayer）で、ここで比べると届くまでにキューが変わって index がずれうる
         val (items, index, startMs) = programQueue.startingAt(target)
-        val queueIds = items.map { it.mediaId }
-        val currentIds = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
-        if (queueIds == currentIds) {
-            player.seekTo(index, startMs)
-        } else {
-            player.setMediaItems(items, index, startMs)
-        }
+        player.setMediaItems(items, index, startMs)
         player.prepare()
         if (play) player.play()
     }

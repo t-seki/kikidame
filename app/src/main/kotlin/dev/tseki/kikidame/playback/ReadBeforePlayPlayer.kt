@@ -1,9 +1,12 @@
 package dev.tseki.kikidame.playback
 
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.ForwardingSimpleBasePlayer
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import dev.tseki.kikidame.domain.EpisodeId
 import dev.tseki.kikidame.domain.PlaybackRules
@@ -26,6 +29,12 @@ import kotlin.time.Duration.Companion.seconds
  * [cancelPendingPlay] を呼んで待っていた ▶ を取り消す。待っている間は中の ExoPlayer の「出力先が外れたら止める」（setHandleAudioBecomingNoisy）が
  * まだ効かず、そのままだと読み込みの後にスピーカーで鳴り始めるため。
  *
+ * あわせて、届いた `setMediaItems` の `mediaId` の並びが今のキューと完全に同じなら、キューを差し替えずに開始の回・位置への seek に替える。
+ * 比べることと当てることを、このプレイヤーで続けて行う: 呼び出し側（コントローラ）で比べて index の seek を送ると、届くまでに
+ * [QueueFollower] が項目を足し引きして index がずれ、別の回に着きうる。並びが違えば差し替えるので、どちらでも着くのは
+ * 届いた項目の `startIndex` の回。seek にするのは、遷移の理由が [Player.MEDIA_ITEM_TRANSITION_REASON_SEEK] になり、
+ * [ResumeOnTransition]（保存位置と取得元の値の読み込み）が働くため。
+ *
  * [scope] は [player] のアプリケーションスレッドで動くこと（Player はスレッド拘束）。
  */
 // ForwardingSimpleBasePlayer は unstable API。クラス単位で opt-in する
@@ -47,6 +56,16 @@ class ReadBeforePlayPlayer(
         reading = null
         pending.cancel(true)
     }
+
+    override fun handleSetMediaItems(mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long): ListenableFuture<*> {
+        if (startIndex == C.INDEX_UNSET || !isQueued(mediaItems)) return super.handleSetMediaItems(mediaItems, startIndex, startPositionMs)
+        player.seekTo(startIndex, startPositionMs)
+        return Futures.immediateVoidFuture()
+    }
+
+    /** [mediaItems] の `mediaId` の並びが、中のプレイヤーの今のキューと完全に同じ。 */
+    private fun isQueued(mediaItems: List<MediaItem>): Boolean =
+        mediaItems.size == player.mediaItemCount && mediaItems.indices.all { mediaItems[it].mediaId == player.getMediaItemAt(it).mediaId }
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
         reading?.cancel(true)
