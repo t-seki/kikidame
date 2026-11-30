@@ -19,4 +19,4 @@
 - [0015-distribute-only-on-google-play-with-google-managed-key.md](0015-distribute-only-on-google-play-with-google-managed-key.md) — 配布は Google Play だけにし、アプリ署名は Google が作る鍵に替える。タグを打つと CI が AAB を Play に上げる
 - [0016-book-library-program-sync-reads-only-the-parent-folder.md](0016-book-library-program-sync-reads-only-the-parent-folder.md) — ブックのライブラリの 1 番組の同期は、既知の各回の親フォルダの直下だけを取ってタグで選び直す。既知の各回が載らなければライブラリ全体に切り替えて削除を判断する
 - [0017-notifications-may-resolve-strings-where-they-are-built.md](0017-notifications-may-resolve-strings-where-they-are-built.md) — Android の通知を組み立てる箇所は、組み立てる 1 か所で `getString` してよい（そこまでは `UiText`）。ADR 0006 の例外を通知の全体に広げる
-- [0018-read-shared-state-after-entering-an-episode-by-transition.md](0018-read-shared-state-after-entering-an-episode-by-transition.md) — 遷移で入った回（次へ・前へ・自動遷移・再生中の差し替え）は、鳴らしたまま取得元の値を読み、採ると決まったら移る（ADR 0010 の決定 5 の例外）
+- [0018-read-shared-state-after-entering-an-episode-by-transition.md](0018-read-shared-state-after-entering-an-episode-by-transition.md) — 鳴らしている間に遷移で入った回（次へ・前へ・自動遷移・差し替え）は、鳴らしたまま取得元の値を読み、採ると決まったら移る（ADR 0010 の決定 5 の例外）。鳴らしていなければ遷移では読まず、続く ▶ で読む
