@@ -53,13 +53,14 @@ class ResumeOnTransitionTest {
         player.update { }
         assertEquals(0L, player.currentPosition)
     }
-    /** 再生の共有: 手元の位置へ移った後に取得元の値を読み、採ると決まればその位置へ移り直す。 */
+    /** 再生の共有: 鳴らしている間に入ったら、手元の位置へ移った後に取得元の値を読み、採ると決まればその位置へ移り直す。 */
     @Test
     fun movesAgainToANewerServerPosition() = runTest(StandardTestDispatcher()) {
         repo.states.value = mapOf(EpisodeId(2) to PlaybackState(EpisodeId(2), 7.minutes, played = false, updatedAt = now))
         player.setPlaylist(listOf(item(1), item(2)), listOf(runtime.inWholeMilliseconds, runtime.inWholeMilliseconds))
         val reads = ArrayList<EpisodeId>()
         ResumeOnTransition(player, repo, this) { id -> reads += id; PlaybackState(id, 12.minutes, played = false, updatedAt = now) }.attach()
+        player.play()
         player.seekToNextMediaItem()
         player.update { }
         runCurrent()
@@ -73,11 +74,26 @@ class ResumeOnTransitionTest {
         repo.states.value = mapOf(EpisodeId(2) to PlaybackState(EpisodeId(2), 7.minutes, played = false, updatedAt = now))
         player.setPlaylist(listOf(item(1), item(2)), listOf(runtime.inWholeMilliseconds, runtime.inWholeMilliseconds))
         ResumeOnTransition(player, repo, this) { id -> PlaybackState(id, 29.minutes, played = true, updatedAt = now) }.attach()
+        player.play()
         player.seekToNextMediaItem()
         player.update { }
         runCurrent()
         player.update { }
         assertEquals(0L, player.currentPosition)
+    }
+    /** ADR 0019: 鳴らしていなければ、手元の位置へ移るだけで取得元の値は読まない（続く ▶ が読む）。 */
+    @Test
+    fun doesNotReadWhilePaused() = runTest(StandardTestDispatcher()) {
+        repo.states.value = mapOf(EpisodeId(2) to PlaybackState(EpisodeId(2), 7.minutes, played = false, updatedAt = now))
+        player.setPlaylist(listOf(item(1), item(2)), listOf(runtime.inWholeMilliseconds, runtime.inWholeMilliseconds))
+        val reads = ArrayList<EpisodeId>()
+        ResumeOnTransition(player, repo, this) { id -> reads += id; PlaybackState(id, 12.minutes, played = false, updatedAt = now) }.attach()
+        player.seekToNextMediaItem()
+        player.update { }
+        runCurrent()
+        player.update { }
+        assertEquals(emptyList(), reads)
+        assertEquals(7.minutes.inWholeMilliseconds, player.currentPosition)
     }
     @Test
     fun ignoresPlaylistChange() = runTest(StandardTestDispatcher()) {

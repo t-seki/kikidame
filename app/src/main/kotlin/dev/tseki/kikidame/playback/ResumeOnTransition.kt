@@ -13,17 +13,21 @@ import kotlinx.coroutines.launch
  * プレイリスト差し替え時（[Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED]）は
  * 呼び出し側が開始位置を渡しているので、保存位置へはシークしない。
  *
- * 再生の共有（ADR 0010 の決定 5、ADR 0018）: 新しい回に入ったら、手元の保存位置へ移った後に [refresh] で取得元の値を 1 回だけ読み、
- * 取得元の値を採ると決まったらその位置へ移り直す（鳴り始めは止めず、読めた後に移る）。
- * 差し替えで入ったときは、別の回に入り、遷移の時点で [Player.getPlayWhenReady] が立っているときだけ読む（再生中・再生し終えて止まっている間に開いた）。
+ * 再生の共有（ADR 0010 の決定 5、ADR 0018、ADR 0019）: 遷移の時点で鳴らしている（[session] の [Player.getPlayWhenReady] が立っている。
+ * 再生し終えて止まっている間と、▶ の読み込みを待っている間も含む）ときだけ、別の回に入ったら手元の保存位置へ移った後に
+ * [refresh] で取得元の値を 1 回だけ読み、取得元の値を採ると決まったらその位置へ移り直す（鳴り始めは止めず、読めた後に移る）。
+ * 鳴らしていなければ（一時停止中・初めて積むとき）、どの理由の遷移でも、続く ▶ で [ReadBeforePlayPlayer] が読むので、ここでは読まない。
  * 聴いている回の項目を差し替えただけ（画像を載せるなど）の遷移では読まない。
- * 立っていなければ（一時停止中・初めて積むとき）、続く ▶ で [ReadBeforePlayPlayer] が読むので、ここでは読まない。
  * 共有しない取得元では [refresh] がすぐ null を返す。
+ *
+ * [session] はセッションに渡した包み（[ReadBeforePlayPlayer]）。▶ の読み込みを待っている間、中の [player] の playWhenReady はまだ偽だが、
+ * 包みは立てて見せる。待っている間に入った回を「鳴らしていない」とみなすと、待ちが明けたときに一度も読まれずに鳴るため、包みの値で見る。
  */
 class ResumeOnTransition(
     private val player: Player,
     private val repository: PlaybackStateRepository,
     private val scope: CoroutineScope,
+    private val session: Player = player,
     private val refresh: suspend (EpisodeId) -> PlaybackState? = { null },
 ) : Player.Listener {
     /** 最後の遷移で入った回。差し替えの遷移が、別の回に入ったのか、同じ回の項目を差し替えただけかを見分ける。 */
@@ -36,13 +40,16 @@ class ResumeOnTransition(
         val previous = entered
         entered = episodeId
         val replaced = reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
-        // 差し替えでも、聴いている回の項目を差し替えただけ（画像を載せる EpisodeImageAttacher など）なら、別の回に入っていない。
-        // 差し替えで入り、まだ鳴らさないなら、続く ▶ の読み込み（ReadBeforePlayPlayer）に任せる
-        if (replaced && (episodeId == previous || !player.playWhenReady)) return
+        // 差し替えでも、聴いている回の項目を差し替えただけ（画像を載せる EpisodeImageAttacher など）なら、別の回に入っていない
+        if (replaced && episodeId == previous) return
         if (episodeId == null) return
+        // まだ鳴らさないなら、続く ▶ の読み込み（ReadBeforePlayPlayer）に任せる（遷移と ▶ で 2 回読まない。ADR 0019）
+        val read = session.playWhenReady
+        if (replaced && !read) return
         val runtime = EpisodeMediaItems.runtimeOf(mediaItem) ?: return
         scope.launch {
             if (!replaced) repository.get(episodeId)?.let { saved -> seekTo(episodeId, saved.position, runtime, evenToStart = false) }
+            if (!read) return@launch
             val taken = runCatching { refresh(episodeId) }.getOrNull() ?: return@launch
             // 取得元の値を採ったら、先頭（ほかで聴き終えた・先頭に戻した）でも移る（手元の位置へ移った後なので）
             seekTo(episodeId, taken.position, runtime, evenToStart = true)

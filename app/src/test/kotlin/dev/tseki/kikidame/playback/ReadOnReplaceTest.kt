@@ -75,8 +75,8 @@ class ReadOnReplaceTest {
     /** [ids] を積んで先頭の回を用意し、包みを返す。読み込みとシークの記録はここから始める。 */
     private fun TestScope.load(vararg ids: Long, playing: Boolean): ReadBeforePlayPlayer {
         val refresh: suspend (EpisodeId) -> PlaybackState? = { id -> reads += id; answers[id]?.await() }
-        ResumeOnTransition(inner, InMemoryPlaybackStateRepository(Clock.System), this, refresh).attach()
         val player = ReadBeforePlayPlayer(inner, this, refresh)
+        ResumeOnTransition(inner, InMemoryPlaybackStateRepository(Clock.System), this, session = player, refresh = refresh).attach()
         player.setMediaItems(items(*ids), 0, 0)
         player.prepare()
         if (playing) player.play()
@@ -159,6 +159,60 @@ class ReadOnReplaceTest {
 
         assertEquals("2", inner.currentMediaItem?.mediaId)
         assertEquals(listOf(EpisodeId(2)), reads)
+    }
+
+    /** ADR 0019: 一時停止中に同じ並びの回を開いて（包みが seek に替える）▶ すると、▶ の時点で 1 回だけ読み、取得元の位置へ移る。 */
+    @Test
+    fun openingInTheSameQueueWhilePausedThenPlayingReadsOnce() = runTest(StandardTestDispatcher()) {
+        val player = load(1, 2, playing = false)
+        answers[EpisodeId(2)] = CompletableDeferred(taken(2))
+
+        open(player, items(1, 2), index = 1)
+
+        assertEquals("2", inner.currentMediaItem?.mediaId)
+        assertEquals(listOf(EpisodeId(2)), reads)
+        assertEquals("2" to serverPosition.inWholeMilliseconds, seeks.last())
+        assertTrue(inner.playWhenReady)
+    }
+
+    /** ADR 0019: 一時停止中に次へ・前へで回を移っても遷移の時点では読まず、続く ▶ で 1 回だけ読む。 */
+    @Test
+    fun movingWhilePausedThenPlayingReadsOnce() = runTest(StandardTestDispatcher()) {
+        val player = load(1, 2, playing = false)
+
+        player.seekToNextMediaItem()
+        settle()
+        assertEquals(emptyList(), reads)
+        player.seekToPreviousMediaItem()
+        settle()
+        assertEquals(emptyList(), reads)
+        player.play()
+        settle()
+
+        assertEquals("1", inner.currentMediaItem?.mediaId)
+        assertEquals(listOf(EpisodeId(1)), reads)
+    }
+
+    /** ADR 0019: ▶ の読み込みを待っている間に次へで入った回は、鳴らそうとしているので遷移の側で 1 回読み、採ればその位置へ移る。 */
+    @Test
+    fun movingWhileWaitingForPlayReadsTheNewEpisode() = runTest(StandardTestDispatcher()) {
+        val player = load(1, 2, playing = false)
+        val slow = CompletableDeferred<PlaybackState?>()
+        answers[EpisodeId(1)] = slow
+        answers[EpisodeId(2)] = CompletableDeferred(taken(2))
+        player.play()
+        settle()
+        assertEquals(listOf(EpisodeId(1)), reads)
+
+        player.seekToNextMediaItem()
+        settle()
+        slow.complete(null)
+        settle()
+
+        assertEquals("2", inner.currentMediaItem?.mediaId)
+        assertEquals(listOf(EpisodeId(1), EpisodeId(2)), reads)
+        assertEquals("2" to serverPosition.inWholeMilliseconds, seeks.last())
+        assertTrue(inner.playWhenReady)
     }
 
     /** 差し替えの遷移で読んでいる間に別の回へ移ったら、読めた値では移らない。 */

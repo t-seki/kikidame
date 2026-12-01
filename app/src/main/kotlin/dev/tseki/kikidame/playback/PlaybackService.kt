@@ -152,7 +152,8 @@ class PlaybackService : MediaLibraryService() {
             .build()
         positionPersister = PositionPersister(player, playbackStateRepository, clock, scope, applicationScope)
             .also { it.attach() }
-        resumeOnTransition = ResumeOnTransition(player, playbackStateRepository, scope, playbackSharing::refreshBeforePlay).also { it.attach() }
+        resumeOnTransition = ResumeOnTransition(player, playbackStateRepository, scope, session = sessionPlayer, refresh = playbackSharing::refreshBeforePlay)
+            .also { it.attach() }
         // 再生の共有: 一時停止・停止・回の終わり・再生済みの手動切替の後に、未送信の回を送る（鳴っている回は除く）
         sharePusher = PlaybackSharePusher(
             player = player,
