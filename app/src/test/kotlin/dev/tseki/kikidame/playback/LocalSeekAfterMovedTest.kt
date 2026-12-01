@@ -178,6 +178,35 @@ class LocalSeekAfterMovedTest {
         assertEquals("2" to serverPosition.inWholeMilliseconds, seeks.last())
     }
 
+    /** 今と変わらない: 一時停止中の次へで、取得元の値を採らなければ、DB の読み出しが ▶ の後に終わっても手元の位置へ移る。 */
+    @Test
+    fun movingNextWhilePausedThenPlayingMovesToTheLocalPositionWhenTheServerIsNotTaken() = runTest(StandardTestDispatcher()) {
+        val player = load(playing = false)
+        val db = CompletableDeferred<Unit>().also { dbGates[EpisodeId(2)] = it }
+
+        player.seekToNextMediaItem()
+        player.play()
+        settle()
+        db.complete(Unit)
+        settle()
+
+        assertEquals("2" to localPosition.inWholeMilliseconds, seeks.last())
+    }
+
+    /** 今と変わらない: 鳴らしているときの次へで、人がシークしなければ手元の位置へ移る。 */
+    @Test
+    fun movingNextWhilePlayingMovesToTheLocalPosition() = runTest(StandardTestDispatcher()) {
+        val player = load(playing = true)
+        val db = CompletableDeferred<Unit>().also { dbGates[EpisodeId(2)] = it }
+
+        player.seekToNextMediaItem()
+        settle()
+        db.complete(Unit)
+        settle()
+
+        assertEquals("2" to localPosition.inWholeMilliseconds, seeks.last())
+    }
+
     /** 採った取得元の位置が先頭（遷移の直後の位置と同じ 0）でも、手元の位置で上書きしない。 */
     @Test
     fun aTakenPositionAtTheStartIsNotOverwritten() = runTest(StandardTestDispatcher()) {
