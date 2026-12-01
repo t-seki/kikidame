@@ -34,7 +34,7 @@ import kotlin.time.Instant
 
 /**
  * 遷移で入った回の手元の保存位置への移動（[ResumeOnTransition]）は、DB を読み終える前に誰か（▶ の読み込み [ReadBeforePlayPlayer]、
- * 人のシーク）が位置を動かしていたら行わない（#99）。DB の読み出しと取得元の読み込みのどちらが先に終わっても、▶ で採った取得元の位置で鳴る。
+ * 人のシーク）が位置を動かしていたら行わない。DB の読み出しと取得元の読み込みのどちらが先に終わっても、▶ で採った取得元の位置で鳴る。
  * 再生サービスと同じく、セッションに渡す包みと、中の ExoPlayer に付けた [ResumeOnTransition] をつなぐ。
  */
 @OptIn(ExperimentalCoroutinesApi::class)
