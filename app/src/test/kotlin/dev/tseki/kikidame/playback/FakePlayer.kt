@@ -20,9 +20,12 @@ class FakePlayer : SimpleBasePlayer(Looper.getMainLooper()) {
         // 空の状態で確定させておかないと、リスナーを付けてから最初に積んだプレイリストの通知が出ない
         invalidateState()
     }
-    /** 状態を変更して通知を流し切る。 */
+    /**
+     * 状態を変更して通知を流し切る。前のシーク（[handleSeek]）の discontinuity は通知済みなので消す
+     * （消さないと、更新のたびに同じシークが出直す。[ResumeOnTransition] はシークを数える）。
+     */
     fun update(block: State.Builder.() -> Unit) {
-        state = state.buildUpon().apply(block).build()
+        state = state.buildUpon().clearPositionDiscontinuity().apply(block).build()
         invalidateState()
         shadowOf(Looper.getMainLooper()).idle()
     }

@@ -20,6 +20,11 @@ import kotlinx.coroutines.launch
  * 聴いている回の項目を差し替えただけ（画像を載せるなど）の遷移では読まない。
  * 共有しない取得元では [refresh] がすぐ null を返す。
  *
+ * 手元の保存位置への移動は、DB を読み終える前に、入った回で誰かが位置を動かしていたら（中の [player] のシーク。▶ の読み込みが
+ * 採った取得元の位置へ移った、人がシークバーを動かした、など）行わない。一時停止中に回へ入ってすぐ ▶ すると、遷移の側の DB の読み出しと
+ * ▶ の読み込み（[ReadBeforePlayPlayer]）が別々に走り、取得元の読み込みが先に終わると、採った位置を手元の位置で上書きしてしまうため。
+ * ▶ の側が中の [player] へ seekTo して [Player.DISCONTINUITY_REASON_SEEK] が出ることに頼る（▶ の側を変えるときはここも見る）。
+ *
  * [session] はセッションに渡した包み（[ReadBeforePlayPlayer]）。▶ の読み込みを待っている間、中の [player] の playWhenReady はまだ偽だが、
  * 包みは立てて見せる。待っている間に入った回を「鳴らしていない」とみなすと、待ちが明けたときに一度も読まれずに鳴るため、包みの値で見る。
  */
@@ -33,8 +38,15 @@ class ResumeOnTransition(
     /** 最後の遷移で入った回。差し替えの遷移が、別の回に入ったのか、同じ回の項目を差し替えただけかを見分ける。 */
     private var entered: EpisodeId? = null
 
+    /** 中の [player] のシーク（[Player.DISCONTINUITY_REASON_SEEK]）の数。遷移の時点の数と比べ、入った後に位置が動いたかを見る。 */
+    private var seeks = 0L
+
     fun attach() = player.addListener(this)
     fun detach() = player.removeListener(this)
+    override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+        if (reason == Player.DISCONTINUITY_REASON_SEEK) seeks++
+    }
+
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         val episodeId = EpisodeMediaItems.episodeId(mediaItem)
         val previous = entered
@@ -47,8 +59,14 @@ class ResumeOnTransition(
         val read = session.playWhenReady
         if (replaced && !read) return
         val runtime = EpisodeMediaItems.runtimeOf(mediaItem) ?: return
+        // 遷移のシーク（次へ・前へ・同じ並びの回を開く）の discontinuity は、この遷移より先に届いて数え終わっている
+        val seeksAtEntry = seeks
         scope.launch {
-            if (!replaced) repository.get(episodeId)?.let { saved -> seekTo(episodeId, saved.position, runtime, evenToStart = false) }
+            if (!replaced) {
+                val saved = repository.get(episodeId)
+                // 読んでいる間に位置が動いていたら（▶ の読み込みが取得元の位置へ移った、人がシークした）、それを手元の位置で上書きしない
+                if (saved != null && seeks == seeksAtEntry) seekTo(episodeId, saved.position, runtime, evenToStart = false)
+            }
             if (!read) return@launch
             val taken = runCatching { refresh(episodeId) }.getOrNull() ?: return@launch
             // 取得元の値を採ったら、先頭（ほかで聴き終えた・先頭に戻した）でも移る（手元の位置へ移った後なので）
