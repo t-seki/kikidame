@@ -14,6 +14,12 @@
       "description": "kotlinx-datetime の -0.6.x-compat 版は旧 Instant / Clock を残した互換版で、新しい版ではない。この repo は kotlin.time.Instant を使うので候補から外す",
       "matchPackageNames": ["org.jetbrains.kotlinx:kotlinx-datetime"],
       "allowedVersions": "!/-compat$/"
+    },
+    {
+      "description": "共通の preset が lockFileMaintenance を自動マージにしても、この repo では自動マージしない（上の matchPackageNames: [\"*\"] の rule と同じ理由）",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "automerge": false,
+      "platformAutomerge": false
     }
   ]
 }
