@@ -23,11 +23,11 @@ class LastSyncNoteTest {
     fun aLaterFailureShowsTheTimeAndTheReason() {
         assertEquals(LastSyncNote.Failed(later, UiText.Res(R.string.sync_error_unreachable)), note(SyncOutcome.Unreachable))
         assertEquals(
-            LastSyncNote.Failed(later, UiText.Res(R.string.sync_error_fetch_failed, "HTTP 500")),
+            LastSyncNote.Failed(later, UiText.Joined(listOf(UiText.Res(R.string.sync_error_fetch_failed), UiText.Res(R.string.common_error_detail, "HTTP 500")))),
             note(SyncOutcome.FetchFailed("HTTP 500")),
         )
         assertEquals(
-            LastSyncNote.Failed(later, UiText.Res(R.string.sync_error_import_failed, "SQLiteException")),
+            LastSyncNote.Failed(later, UiText.Joined(listOf(UiText.Res(R.string.sync_error_import_failed), UiText.Res(R.string.common_error_detail, "SQLiteException")))),
             note(SyncOutcome.ImportFailed("SQLiteException")),
         )
     }

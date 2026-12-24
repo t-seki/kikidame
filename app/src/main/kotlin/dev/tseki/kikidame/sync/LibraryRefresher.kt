@@ -21,6 +21,7 @@ import dev.tseki.kikidame.download.DownloadNotice
 import dev.tseki.kikidame.R
 import dev.tseki.kikidame.playback.NowPlaying
 import dev.tseki.kikidame.text.UiText
+import dev.tseki.kikidame.text.withErrorDetail
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -353,7 +354,7 @@ class LibraryRefresher @Inject constructor(
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "could not decide whether to sync", e)
-            _messages.tryEmit(UiText.Res(R.string.sync_error_import_failed, e::class.simpleName.orEmpty()))
+            _messages.tryEmit(UiText.Res(R.string.sync_error_import_failed).withErrorDetail(e::class.simpleName))
             false
         }
 

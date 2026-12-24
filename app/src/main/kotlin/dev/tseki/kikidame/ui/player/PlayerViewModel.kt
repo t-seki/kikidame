@@ -25,6 +25,7 @@ import dev.tseki.kikidame.playback.SleepTimerSetting
 import dev.tseki.kikidame.playback.knownRuntime
 import dev.tseki.kikidame.ui.PlayerRoute
 import dev.tseki.kikidame.text.UiText
+import dev.tseki.kikidame.text.withErrorDetail
 import dev.tseki.kikidame.ui.toClockText
 import dev.tseki.kikidame.ui.toPerformersText
 import kotlinx.coroutines.CancellationException
@@ -138,7 +139,7 @@ class PlayerViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = UiText.Res(R.string.common_error_save_settings, e::class.simpleName.orEmpty())) }
+                _uiState.update { it.copy(error = UiText.Res(R.string.common_error_save_settings).withErrorDetail(e::class.simpleName)) }
             }
         }
     }

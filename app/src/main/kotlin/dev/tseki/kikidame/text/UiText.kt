@@ -2,6 +2,7 @@ package dev.tseki.kikidame.text
 
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
+import dev.tseki.kikidame.R
 
 /**
  * Composable の外で作る文言（ADR 0006）。ViewModel・`LibraryRefresher`・`NowPlaying`・`EpisodeDetails` は `String` ではなく
@@ -27,3 +28,9 @@ sealed interface UiText {
     /** 複数の文言を [separator] でつなぐ（同期の結果の「。」「、」など、区切りも言語で変わる）。 */
     data class Joined(val parts: List<UiText>, val separator: UiText = Plain("")) : UiText
 }
+
+/**
+ * 文の後ろに例外の名前などの詳細を `（IOException）` の形でつなぐ（[R.string.common_error_detail]）。[detail] が空（空白だけを含む）なら何も付けない。
+ */
+fun UiText.withErrorDetail(detail: String?): UiText =
+    if (detail.isNullOrBlank()) this else UiText.Joined(listOf(this, UiText.Res(R.string.common_error_detail, detail)))

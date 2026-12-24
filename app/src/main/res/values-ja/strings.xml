@@ -19,7 +19,8 @@
     <string name="common_download_running">ダウンロード中</string>
     <string name="common_download_done">ダウンロード済み</string>
     <string name="common_download_failed">失敗</string>
-    <string name="common_error_save_settings">設定の保存に失敗しました: %1$s</string>
+    <string name="common_error_detail">（%1$s）</string>
+    <string name="common_error_save_settings">設定を保存できませんでした。時間をおいて、もう一度お試しください。</string>
 
     <!-- connect -->
     <string name="connect_title">Jellyfin に接続</string>
@@ -167,7 +168,7 @@
     <string name="episode_list_msg_file_deleted_synced">ファイルを削除しました。同期対象の番組なので、保持すべき回なら次の同期で落とし直されます</string>
     <string name="episode_list_msg_file_deleted">ファイルを削除しました。再生位置は残っています</string>
     <string name="episode_list_msg_episode_removed">この回は取得元に無いため、一覧からも消しました</string>
-    <string name="episode_list_msg_action_failed">操作に失敗しました: %1$s</string>
+    <string name="episode_list_msg_action_failed">操作を完了できませんでした。時間をおいて、もう一度お試しください。</string>
 
     <!-- episode_details -->
     <string name="episode_details_title">各回の詳細</string>
@@ -248,12 +249,12 @@
     <string name="settings_library_none">未選択</string>
     <string name="settings_library_tap">タップで選び直す</string>
     <string name="settings_last_sync">最終同期</string>
-    <string name="settings_last_sync_failed">%1$s に失敗: %2$s</string>
+    <string name="settings_last_sync_failed">%1$s に失敗しました。%2$s</string>
     <string name="settings_last_sync_skipped">%1$s は Wi-Fi ではないため見送り</string>
     <string name="settings_playback_sharing">再生の共有</string>
     <string name="settings_playback_sharing_ok">%1$s に共有</string>
     <string name="settings_playback_sharing_none">まだ共有していません</string>
-    <string name="settings_playback_sharing_failed">%1$s に送れませんでした: %2$s。送れなかった分は次の同期で送ります</string>
+    <string name="settings_playback_sharing_failed">%1$s に送れませんでした。%2$s送れなかった分は、次の同期で送ります。</string>
     <string name="settings_section_download">ダウンロード</string>
     <string name="settings_storage">手元のファイル</string>
     <string name="settings_storage_tap">タップで内訳を見る</string>
@@ -355,25 +356,25 @@
         <item quantity="other">%d 回を削除</item>
     </plurals>
     <plurals name="sync_on_hold">
-        <item quantity="other">%d 番組は取得元で見つからず、そのままにしました</item>
+        <item quantity="other">%d 番組は取得元に見つからないため、変更していません</item>
     </plurals>
-    <string name="sync_program_gone">この番組は取得元に見つかりません。何も変えていません</string>
+    <string name="sync_program_gone">この番組は取得元に見つからないため、変更していません。</string>
     <string name="sync_up_to_date">最新の状態です</string>
     <plurals name="sync_reconciled">
-        <item quantity="other">手元に無くなっていた %d 回の記録を整理しました</item>
+        <item quantity="other">ファイルが見つからない %d 回の、ダウンロードの記録を削除しました。</item>
     </plurals>
-    <string name="sync_not_on_wifi">Wi-Fi に接続していないため更新しません</string>
-    <string name="sync_error_session_expired">取得元の認証が切れました。もう一度接続してください</string>
-    <string name="sync_error_device_folder_lost">フォルダを読めなくなりました。フォルダを選び直してください</string>
-    <string name="sync_error_unreachable">取得元に接続できません。手元の一覧を表示しています</string>
-    <string name="sync_error_fetch_failed">取得に失敗しました: %1$s</string>
-    <string name="sync_error_import_failed">取り込みに失敗しました: %1$s</string>
+    <string name="sync_not_on_wifi">Wi-Fi に接続していないため、同期しませんでした。</string>
+    <string name="sync_error_session_expired">取得元の認証が切れました。接続し直してください。</string>
+    <string name="sync_error_device_folder_lost">フォルダを読み込めなくなりました。フォルダを選び直してください。</string>
+    <string name="sync_error_unreachable">取得元に接続できませんでした。取得元の状態と通信を確かめてください。</string>
+    <string name="sync_error_fetch_failed">取得元から読み込めませんでした。時間をおいて、もう一度お試しください。</string>
+    <string name="sync_error_import_failed">番組の一覧を更新できませんでした。時間をおいて、もう一度お試しください。</string>
     <string name="sync_error_unauthorized">ユーザー名またはパスワードが違います</string>
     <string name="sync_error_unreachable_connect">サーバに接続できません。URL とネットワークを確認してください</string>
     <string name="sync_error_server_failed">取得元がエラーを返しました: %1$s</string>
     <string name="sync_failure_channel_name">同期</string>
     <string name="sync_failure_notification_title">同期できていません</string>
-    <string name="sync_failure_notification_text">%1$d 時間以上、新しい回を取得できていません（%2$s）</string>
+    <string name="sync_failure_notification_text">%1$d 時間以上、新しい回を取得できていません。%2$s</string>
 
     <!-- download notification -->
     <string name="download_notification_channel_name">ダウンロード</string>

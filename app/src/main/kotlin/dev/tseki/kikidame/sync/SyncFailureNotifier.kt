@@ -21,6 +21,7 @@ import dev.tseki.kikidame.R
 import dev.tseki.kikidame.domain.SyncOutcome
 import dev.tseki.kikidame.text.UiText
 import dev.tseki.kikidame.text.resolveForNotification
+import dev.tseki.kikidame.text.withErrorDetail
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -29,8 +30,8 @@ import javax.inject.Singleton
  */
 fun SyncOutcome.Failure.reason(): UiText = when (this) {
     SyncOutcome.Unreachable -> UiText.Res(R.string.sync_error_unreachable)
-    is SyncOutcome.FetchFailed -> UiText.Res(R.string.sync_error_fetch_failed, message)
-    is SyncOutcome.ImportFailed -> UiText.Res(R.string.sync_error_import_failed, exceptionName)
+    is SyncOutcome.FetchFailed -> UiText.Res(R.string.sync_error_fetch_failed).withErrorDetail(message)
+    is SyncOutcome.ImportFailed -> UiText.Res(R.string.sync_error_import_failed).withErrorDetail(exceptionName)
 }
 
 /**
