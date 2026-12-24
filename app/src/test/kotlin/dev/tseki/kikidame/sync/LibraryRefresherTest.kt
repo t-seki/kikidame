@@ -8,6 +8,7 @@ import dev.tseki.kikidame.R
 import dev.tseki.kikidame.domain.RefreshResult
 import dev.tseki.kikidame.domain.ScanProgress
 import dev.tseki.kikidame.text.UiText
+import dev.tseki.kikidame.text.withErrorDetail
 import dev.tseki.kikidame.domain.SourceException
 import dev.tseki.kikidame.domain.SessionState
 import dev.tseki.kikidame.download.DownloadKicker
@@ -785,7 +786,7 @@ class LibraryRefresherTest {
         refresher.messages.test {
             refresher.launchSyncProgramAfterRunning(ProgramId(1)) { throw IllegalStateException("db") }
             runCurrent()
-            assertEquals(UiText.Res(R.string.sync_error_import_failed, "IllegalStateException"), awaitItem())
+            assertEquals(UiText.Res(R.string.sync_error_import_failed).withErrorDetail("IllegalStateException"), awaitItem())
         }
         assertEquals(0, repo.syncProgramCalls)
         assertFalse(refresher.isRefreshing.value)

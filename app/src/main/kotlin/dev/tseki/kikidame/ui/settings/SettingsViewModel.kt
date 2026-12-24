@@ -22,6 +22,7 @@ import dev.tseki.kikidame.ui.source.SourceChanger
 import dev.tseki.kikidame.sync.LibraryRefresher
 import dev.tseki.kikidame.sync.SyncScheduler
 import dev.tseki.kikidame.text.UiText
+import dev.tseki.kikidame.text.withErrorDetail
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -113,7 +114,7 @@ class SettingsViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "remove unmatched programs", e)
-                _message.value = UiText.Res(R.string.episode_list_msg_action_failed, e::class.simpleName.orEmpty())
+                _message.value = UiText.Res(R.string.episode_list_msg_action_failed).withErrorDetail(e::class.simpleName)
             }
         }
     }
@@ -130,7 +131,7 @@ class SettingsViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _message.value = UiText.Res(R.string.common_error_save_settings, e::class.simpleName.orEmpty())
+                _message.value = UiText.Res(R.string.common_error_save_settings).withErrorDetail(e::class.simpleName)
             }
         }
     }
@@ -145,7 +146,7 @@ class SettingsViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _message.value = UiText.Res(R.string.common_error_save_settings, e::class.simpleName.orEmpty())
+                _message.value = UiText.Res(R.string.common_error_save_settings).withErrorDetail(e::class.simpleName)
             }
         }
     }

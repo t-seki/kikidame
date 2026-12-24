@@ -10,6 +10,7 @@ import dev.tseki.kikidame.domain.LocalStorageRepository
 import dev.tseki.kikidame.playback.NowPlaying
 import dev.tseki.kikidame.sync.LibraryRefresher
 import dev.tseki.kikidame.text.UiText
+import dev.tseki.kikidame.text.withErrorDetail
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -125,7 +126,7 @@ abstract class StorageSelectionViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "delete local episodes", e)
-                _message.value = UiText.Res(R.string.episode_list_msg_action_failed, e::class.simpleName.orEmpty())
+                _message.value = UiText.Res(R.string.episode_list_msg_action_failed).withErrorDetail(e::class.simpleName)
             } finally {
                 _isDeleting.value = false
             }

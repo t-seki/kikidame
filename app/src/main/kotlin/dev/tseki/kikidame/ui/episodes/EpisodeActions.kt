@@ -7,6 +7,7 @@ import dev.tseki.kikidame.domain.EpisodeId
 import dev.tseki.kikidame.domain.LocalDeletionScope
 import dev.tseki.kikidame.playback.NowPlayingState
 import dev.tseki.kikidame.text.UiText
+import dev.tseki.kikidame.text.withErrorDetail
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -59,7 +60,7 @@ internal class EpisodeActions(
                 throw e
             } catch (e: Exception) {
                 Log.e(logTag, logMessage, e)
-                messages.tryEmit(UiText.Res(R.string.episode_list_msg_action_failed, e::class.simpleName.orEmpty()))
+                messages.tryEmit(UiText.Res(R.string.episode_list_msg_action_failed).withErrorDetail(e::class.simpleName))
             }
         }
     }

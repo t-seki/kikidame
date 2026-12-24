@@ -36,8 +36,9 @@
     <string name="common_download_running">Downloading</string>
     <string name="common_download_done">Downloaded</string>
     <string name="common_download_failed">Failed</string>
-    <!-- Saving a setting to storage failed. %1$s = exception class name -->
-    <string name="common_error_save_settings">Could not save settings: %1$s</string>
+    <!-- Saving a setting to storage failed. The exception class name is appended by common_error_detail -->
+    <string name="common_error_detail">" (%1$s)"</string>
+    <string name="common_error_save_settings">Could not save settings. Try again later.</string>
 
     <!-- ===== connect: sign-in screen ===== -->
     <string name="connect_title">Connect to Jellyfin</string>
@@ -235,8 +236,7 @@
     <string name="episode_list_msg_file_deleted_synced">File deleted. This program is synced, so the episode is downloaded again at the next sync if it should be kept</string>
     <string name="episode_list_msg_file_deleted">File deleted. The playback position is kept</string>
     <string name="episode_list_msg_episode_removed">This episode is not in the source, so it was removed from the list too</string>
-    <!-- %1$s = exception class name -->
-    <string name="episode_list_msg_action_failed">Action failed: %1$s</string>
+    <string name="episode_list_msg_action_failed">Could not complete the action. Try again later.</string>
 
     <!-- ===== episode_details ===== -->
     <string name="episode_details_title">Episode details</string>
@@ -333,7 +333,7 @@
     <string name="settings_library_tap">Tap to change</string>
     <string name="settings_last_sync">Last sync</string>
     <!-- Line under "Last sync" when the latest full sync after the last successful one failed. %1$s = date and time like "2026-10-26 14:00", %2$s = the reason (one of the sync_error_* texts) -->
-    <string name="settings_last_sync_failed">Failed at %1$s: %2$s</string>
+    <string name="settings_last_sync_failed">Failed at %1$s. %2$s</string>
     <!-- Line under "Last sync" when the latest full sync was skipped because "Wi-Fi only" is on and the network is metered. %1$s = date and time -->
     <string name="settings_last_sync_skipped">Skipped at %1$s: not on Wi-Fi</string>
     <!-- Row under "Last sync", shown only for a Jellyfin book library: sharing the playback position and played state with the server (ADR 0010) -->
@@ -343,7 +343,7 @@
     <!-- Value of "Playback sharing" before anything was exchanged with the server in this library -->
     <string name="settings_playback_sharing_none">Not shared yet</string>
     <!-- Line under "Playback sharing" when the latest send failed. %1$s = date and time, %2$s = the reason (one of the sync_error_* texts). Playback on this device is not affected -->
-    <string name="settings_playback_sharing_failed">Failed to send at %1$s: %2$s. Unsent positions are sent on the next sync</string>
+    <string name="settings_playback_sharing_failed">Failed to send at %1$s. %2$s Unsent positions are sent on the next sync.</string>
     <string name="settings_section_download">Downloads</string>
     <string name="settings_storage">Files on device</string>
     <!-- Under the total of "Files on device". Opens the breakdown screen -->
@@ -496,11 +496,9 @@
     <string name="sync_error_session_expired">Authentication for the source has expired. Connect again</string>
     <!-- The app lost access to the folder on this device (permission revoked, or the folder was moved or deleted) -->
     <string name="sync_error_device_folder_lost">Kikidame can no longer read the folder. Pick the folder again</string>
-    <string name="sync_error_unreachable">Cannot reach the source. Showing what is on the device</string>
-    <!-- %1$s = server message -->
-    <string name="sync_error_fetch_failed">Fetch failed: %1$s</string>
-    <!-- %1$s = exception class name -->
-    <string name="sync_error_import_failed">Import failed: %1$s</string>
+    <string name="sync_error_unreachable">Could not reach the source. Check the source and your connection.</string>
+    <string name="sync_error_fetch_failed">Could not load from the source. Try again later.</string>
+    <string name="sync_error_import_failed">Could not update the program list. Try again later.</string>
     <!-- Sign-in errors -->
     <string name="sync_error_unauthorized">Wrong username or password</string>
     <string name="sync_error_unreachable_connect">Cannot reach the server. Check the URL and your network</string>
@@ -512,7 +510,7 @@
     <string name="sync_failure_channel_name">Sync</string>
     <string name="sync_failure_notification_title">Sync is not working</string>
     <!-- %1$d = hours since the last successful sync (24), %2$s = the reason (one of the sync_error_* texts) -->
-    <string name="sync_failure_notification_text">No new episodes fetched for over %1$d hours (%2$s)</string>
+    <string name="sync_failure_notification_text">No new episodes fetched for over %1$d hours. %2$s</string>
 
     <!-- download notification. Shown when episodes reserved by sync finish downloading while the app is not in the foreground -->
     <string name="download_notification_channel_name">Downloads</string>

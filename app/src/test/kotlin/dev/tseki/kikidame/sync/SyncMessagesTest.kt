@@ -13,7 +13,7 @@ class SyncMessagesTest {
 
     @Test
     fun syncMessageListsOnlyTheChanges() {
-        // 「新しい回 4 件。5 回をダウンロード予約、3 回を削除。1 番組はサーバ上で見つからず、そのままにしました」
+        // 「新しい回 4 件。5 回をダウンロード予約、3 回を削除。1 番組は取得元に見つからないため、変更していません」
         assertEquals(
             sentences(
                 UiText.Plural(R.plurals.sync_new_episodes, 4),
@@ -32,7 +32,7 @@ class SyncMessagesTest {
             sentences(UiText.Plural(R.plurals.sync_new_episodes, 5)),
             RefreshResult(3, 40, 0, 0, now, newEpisodes = 5).toSyncMessage(),
         )
-        // 判断保留は変化ではない: 「最新の状態です。1 番組はサーバ上で見つからず、そのままにしました」
+        // 判断保留は変化ではない: 「最新の状態です。1 番組は取得元に見つからないため、変更していません」
         assertEquals(
             sentences(UiText.Res(R.string.sync_up_to_date), UiText.Plural(R.plurals.sync_on_hold, 1)),
             RefreshResult(3, 40, 0, 0, now, onHold = 1).toSyncMessage(),
