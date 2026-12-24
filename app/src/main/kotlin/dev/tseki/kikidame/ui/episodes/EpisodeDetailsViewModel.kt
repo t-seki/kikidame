@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
-/** 各回の詳細画面。番組の各回一覧から該当の回を引き、ダウンロードや再生で変わればそのまま追従する。 */
+/** 回の詳細画面。番組の各回一覧から該当の回を引き、ダウンロードや再生で変わればそのまま追従する。 */
 @HiltViewModel
 class EpisodeDetailsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,

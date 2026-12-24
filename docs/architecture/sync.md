@@ -64,6 +64,6 @@ I/O（HTTP・ファイル・DB）はこの関数の外側に置く。
   スイッチやチップを触った時点では保存するだけで同期しない。シートを閉じたとき、開いたときから同期の設定（ON / OFF、最新 N 回、再生済みなら削除）が変わっていれば、その番組の 1 番組の同期（`LibraryRefresher.launchSyncProgramAfterRunning`）が走る
   （閉じる経路は `onDismiss` でも「この番組を手元から削除」の確認への遷移でも、開いたまま画面が作り直されたとき（回転など）でもよい。`EpisodeListContent` の `DisposableEffect` で伝える。OFF のときは保持ルールを比べないので、OFF → ON → OFF と戻して閉じても走らない）。
   走っている同期（手動・裏）があれば、合流も捨てもせず終わるのを待ってから走る（待っている間に `cancelAndAwait` されたら走らせない）。`applicationScope` で走り、画面を離れても続く。結果の文言は引っ張って更新と同じ。
-  `sourceItemId` の無い番組はスイッチを無効にする（取得元に見つかっていないため同期できない）
+  `sourceItemId` の無い番組はスイッチを無効にする（取得元に見つからないため、同期できない）
 - Room のスキーマ: `syncEnabled` / `keepLatest` / `deleteAfterPlayed` は番組の行にある。`Episode.addedAt` は差分取得を作らないので読み手が無いが、列は残す（取り込み日時の表示の補助に使える。消すならスキーマ変更が要る）
 

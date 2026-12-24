@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
-/** 各回の詳細の値の組み立て。ラベルと定型の値は [UiText] なので、日本語（`values-ja/`）で解決して比較する（Robolectric）。 */
+/** 回の詳細の値の組み立て。ラベルと定型の値は [UiText] なので、日本語（`values-ja/`）で解決して比較する（Robolectric）。 */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "ja")
 class EpisodeDetailsTest {
