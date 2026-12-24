@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 
 /**
  * 選んだ回。[episodes] は選んで見えている回だけ（聴いている回と、絞り込みで隠れた回は入らない）。
- * 確認のダイアログと「N 回を消す」のボタンに出す数と容量はここから取る。
+ * 確認のダイアログと「N 回を削除」のボタンに出す数と容量はここから取る。
  */
 data class StorageSelection(val episodes: List<LocalEpisode>) {
     val count: Int get() = episodes.size
@@ -33,7 +33,7 @@ data class StorageSelection(val episodes: List<LocalEpisode>) {
     /** 取得元 ID の無い回（消すと一覧からも消え、戻せない回）の数。 */
     val unrecoverableCount: Int get() = episodes.count { !it.hasSourceItemId }
 
-    /** 同期対象の番組の回を含むか（確認に「次の同期で落とし直されます」の一般の文を足す）。 */
+    /** 同期対象の番組の回を含むか（確認に「次の同期でもう一度ダウンロードされます」の一般の文を足す）。 */
     val hasSyncedProgram: Boolean get() = episodes.any { it.programSyncEnabled }
 
     companion object {
@@ -142,7 +142,7 @@ abstract class StorageSelectionViewModel(
     }
 }
 
-/** 消した後のスナックバー。聴いている回を残したときは、取得元に見つからない番組をまとめて消したときの「聴いている番組 N 件は残しました」に倣って続けて知らせる。 */
+/** 消した後のスナックバー。聴いている回を残したときは、取得元に見つからない番組をまとめて消したときの「聴いている番組 N 件は残しました。」に倣って続けて知らせる。 */
 internal fun deletedMessage(deleted: Int, kept: Int): UiText? {
     val parts = listOfNotNull(
         UiText.Plural(R.plurals.storage_msg_deleted, deleted).takeIf { deleted > 0 },

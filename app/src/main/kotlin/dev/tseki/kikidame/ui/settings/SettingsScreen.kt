@@ -115,7 +115,7 @@ internal fun isBatteryOptimized(context: Context): Boolean =
 
 /**
  * 「最終同期」の行。値は最後に成功した時刻（[SessionState.Ready.lastFetchedAt]）。[LastSyncNote] があれば補足の行を 1 行足す
- * （失敗は `error` の色で「<時刻> に失敗しました。<理由>」、見送りは通常の色で「<時刻> は Wi-Fi ではないため見送り」）。
+ * （失敗は `error` の色で「<時刻> に失敗しました。<理由>」、見送りは通常の色で「<時刻> は Wi-Fi に接続していないため、同期しませんでした。」）。
  */
 @Composable
 private fun LastSyncRow(ready: SessionState.Ready?) {
@@ -141,7 +141,7 @@ private fun LastSyncRow(ready: SessionState.Ready?) {
 }
 
 /**
- * 「再生の共有」の行（ADR 0010 の決定 8）。値は最後に共有できた時刻（無ければ「まだ共有していません」）。
+ * 「再生の共有」の行（ADR 0010 の決定 8）。値は最後に共有できた時刻（無ければ「未共有」）。
  * 最後に送れなかったのがそれより新しければ、`error` の色で「<時刻> に送れませんでした。<理由>送れなかった分は、次の同期で送ります。」を足す。
  * 理由は同期の失敗と同じ文言（[reason]）。通知は出さない。
  */

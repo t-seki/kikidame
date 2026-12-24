@@ -250,32 +250,32 @@
     <string name="settings_library_tap">タップで選び直す</string>
     <string name="settings_last_sync">最終同期</string>
     <string name="settings_last_sync_failed">%1$s に失敗しました。%2$s</string>
-    <string name="settings_last_sync_skipped">%1$s は Wi-Fi ではないため見送り</string>
+    <string name="settings_last_sync_skipped">%1$s は Wi-Fi に接続していないため、同期しませんでした。</string>
     <string name="settings_playback_sharing">再生の共有</string>
     <string name="settings_playback_sharing_ok">%1$s に共有</string>
-    <string name="settings_playback_sharing_none">まだ共有していません</string>
+    <string name="settings_playback_sharing_none">未共有</string>
     <string name="settings_playback_sharing_failed">%1$s に送れませんでした。%2$s送れなかった分は、次の同期で送ります。</string>
     <string name="settings_section_download">ダウンロード</string>
     <string name="settings_storage">手元のファイル</string>
     <string name="settings_storage_tap">タップで内訳を見る</string>
     <plurals name="settings_remove_unmatched">
-        <item quantity="other">取得元に見つからない番組を手元から消す（%1$d 番組）</item>
+        <item quantity="other">取得元に見つからない番組を手元から削除（%1$d 番組）</item>
     </plurals>
-    <string name="settings_remove_unmatched_disabled">同期の後に使えます</string>
-    <string name="settings_remove_unmatched_title">取得元に見つからない番組を手元から消しますか？</string>
-    <string name="settings_remove_unmatched_text">%1$s%2$s取得元に戻っても、消したものは戻りません。</string>
+    <string name="settings_remove_unmatched_disabled">同期が終わると使えます。</string>
+    <string name="settings_remove_unmatched_title">取得元に見つからない番組を手元から削除</string>
+    <string name="settings_remove_unmatched_text">%1$s %2$s取得元に戻っても、削除したものは元に戻りません。</string>
     <plurals name="settings_remove_unmatched_programs">
-        <item quantity="other">取得元に見つからない %1$d 番組を手元から消します。</item>
+        <item quantity="other">取得元に見つからない %1$d 番組を手元から削除しますか？</item>
     </plurals>
     <plurals name="settings_remove_unmatched_episodes">
-        <item quantity="other">手元の回 %1$d 本と再生位置も消えます。</item>
+        <item quantity="other">手元の %1$d 回と再生位置も削除されます。</item>
     </plurals>
     <plurals name="settings_remove_unmatched_episodes_pinned">
-        <item quantity="other">手元の回 %1$d 本（うち固定 %2$d 本）と再生位置も消えます。</item>
+        <item quantity="other">手元の %1$d 回（うち固定 %2$d 回）と再生位置も削除されます。</item>
     </plurals>
-    <string name="settings_remove_unmatched_confirm">消す</string>
+    <string name="settings_remove_unmatched_confirm">削除</string>
     <plurals name="settings_remove_unmatched_kept">
-        <item quantity="other">聴いている番組 %1$d 件は残しました</item>
+        <item quantity="other">聴いている番組 %1$d 件は残しました。</item>
     </plurals>
 
     <!-- storage（手元のファイルの内訳） -->
@@ -283,61 +283,61 @@
     <string name="storage_tab_episodes">すべての回</string>
     <string name="storage_filter_pinned">固定</string>
     <string name="storage_filter_played">再生済み</string>
-    <string name="storage_empty">手元のファイルはありません</string>
-    <string name="storage_no_source">取得元に無い</string>
+    <string name="storage_empty">手元のファイルはありません。</string>
+    <string name="storage_no_source">取得元になし</string>
     <plurals name="storage_program_summary">
         <item quantity="other">%1$d 回・%2$s／固定 %3$d · ほか再生済み %4$d · ほか未再生 %5$d</item>
     </plurals>
     <plurals name="storage_delete_button">
-        <item quantity="other">%1$d 回を消す（%2$s）</item>
+        <item quantity="other">%1$d 回を削除（%2$s）</item>
     </plurals>
-    <string name="storage_delete_disabled">同期の後に使えます</string>
-    <string name="storage_delete_title">選んだ回を手元から消しますか？</string>
+    <string name="storage_delete_disabled">同期が終わると使えます。</string>
+    <string name="storage_delete_title">選んだ回を手元から削除</string>
     <plurals name="storage_delete_text">
-        <item quantity="other">%1$d 回（%2$s）のファイルを手元から消します。</item>
+        <item quantity="other">"%1$d 回（%2$s）のファイルを手元から削除しますか？ "</item>
     </plurals>
     <plurals name="storage_delete_text_unrecoverable">
-        <item quantity="other">うち %1$d 回は取得元に無いため、一覧からも消え、戻せません。</item>
+        <item quantity="other">うち %1$d 回は取得元に見つからないため、一覧からも削除され、元に戻せません。</item>
     </plurals>
-    <string name="storage_delete_text_synced">同期対象の番組の回は、保持すべき回なら次の同期で落とし直されます。</string>
+    <string name="storage_delete_text_synced">同期対象の番組では、保持ルールに合う回は、次の同期でもう一度ダウンロードされます。</string>
     <string name="storage_sentence_separator">""</string>
-    <string name="storage_delete_confirm">消す</string>
+    <string name="storage_delete_confirm">削除</string>
     <plurals name="storage_msg_deleted">
-        <item quantity="other">%1$d 回を消しました</item>
+        <item quantity="other">%1$d 回を削除しました。</item>
     </plurals>
     <plurals name="storage_msg_kept">
-        <item quantity="other">聴いている回 %1$d 件は残しました</item>
+        <item quantity="other">聴いている回 %1$d 件は残しました。</item>
     </plurals>
-    <string name="storage_msg_separator">。</string>
+    <string name="storage_msg_separator">""</string>
     <string name="settings_wifi_only">Wi-Fi のみ</string>
-    <string name="settings_wifi_only_description">オフにするとモバイル回線でもダウンロードします</string>
-    <string name="settings_battery_optimization">電池の最適化を外す</string>
-    <string name="settings_battery_optimization_description">電池の最適化の一覧が開きます。一覧から Kikidame を探して最適化しない設定にすると、バックグラウンドの同期が遅れにくくなります。電池の減りが少し増えることがあります</string>
+    <string name="settings_wifi_only_description">オフにすると、モバイル回線でもダウンロードします。</string>
+    <string name="settings_battery_optimization">電池の最適化を解除</string>
+    <string name="settings_battery_optimization_description">電池の最適化の一覧を開きます。一覧から Kikidame を探して、最適化しない設定にしてください。バックグラウンドの同期が遅れにくくなりますが、電池の減りが少し増えることがあります。</string>
     <string name="settings_section_display">表示</string>
     <string name="settings_theme">テーマ</string>
     <string name="settings_theme_system">システム</string>
     <string name="settings_theme_dark">ダーク</string>
     <string name="settings_theme_light">ライト</string>
     <string name="settings_language">言語</string>
-    <string name="settings_language_description">このアプリの言語を OS の設定で選ぶ</string>
+    <string name="settings_language_description">このアプリの言語を、Android の設定で選びます。</string>
     <string name="settings_section_account">アカウント</string>
     <string name="settings_sign_out">ログアウト</string>
-    <string name="settings_sign_out_description">認証情報だけを消します。手元の番組・各回・再生位置は残ります</string>
+    <string name="settings_sign_out_description">認証情報だけを削除します。手元の番組・回・再生位置は残ります。</string>
     <string name="settings_connect_elsewhere">取得元を変える</string>
-    <string name="settings_connect_elsewhere_description">手元の番組・各回・再生位置・音声ファイルをすべて消してから取得元の選択画面へ</string>
+    <string name="settings_connect_elsewhere_description">手元の番組・回・再生位置・音声ファイルをすべて削除してから、取得元を選び直します。</string>
     <string name="settings_section_about">このアプリについて</string>
     <string name="settings_version">バージョン</string>
     <string name="settings_license">ライセンス</string>
-    <string name="settings_license_description">Jellyfin プロジェクトとは無関係の非公式クライアント。タップでソースコードへ</string>
+    <string name="settings_license_description">Jellyfin プロジェクトとは無関係の非公式クライアントです。タップするとソースコードを開きます。</string>
     <string name="settings_privacy_policy">プライバシー ポリシー</string>
-    <string name="settings_privacy_policy_description">アプリが扱うデータについて。タップで開く</string>
+    <string name="settings_privacy_policy_description">アプリが扱うデータの説明です。タップすると開きます。</string>
     <string name="settings_open_source_licenses">オープンソースライセンス</string>
-    <string name="settings_open_source_licenses_description">使っているライブラリとそのライセンス</string>
-    <string name="settings_sign_out_title">ログアウトしますか？</string>
-    <string name="settings_sign_out_text">手元のデータは残ります。次回はもう一度接続が必要です。</string>
-    <string name="settings_reset_title">手元のデータを消して取得元を変えますか？</string>
-    <string name="settings_reset_text">番組・各回・再生位置・再生済み・音声ファイルがすべて消えます。この操作は取り消せません。</string>
-    <string name="settings_reset_confirm">消して取得元の選択へ</string>
+    <string name="settings_open_source_licenses_description">使っているライブラリと、そのライセンスの一覧です。</string>
+    <string name="settings_sign_out_title">ログアウト</string>
+    <string name="settings_sign_out_text">ログアウトしますか？ 手元のデータは残ります。次に使うときは、もう一度接続が必要です。</string>
+    <string name="settings_reset_title">取得元を変える</string>
+    <string name="settings_reset_text">手元のデータを削除して、取得元を変えますか？ 番組・回・再生位置・再生済み・音声ファイルがすべて削除されます。この操作は取り消せません。</string>
+    <string name="settings_reset_confirm">削除して変える</string>
 
     <!-- sync: 同期中の表示（トップバーの下） -->
     <string name="sync_in_background">バックグラウンドで同期中…</string>
