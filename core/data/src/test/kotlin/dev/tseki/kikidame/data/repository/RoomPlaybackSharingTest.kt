@@ -501,10 +501,11 @@ class RoomPlaybackSharingTest : JellyfinRefreshTestBase() {
         now = t1
         playback.update(id("e1")) { PlaybackRules.advance(it, 3.minutes, runtime, now) }
         val before = sharing.observePending().first()
-        gateway.playStateFailure = SourceException.Unreachable()
+        gateway.duringWrite = { throw SourceException.Unreachable() }
 
         sharing.sendPending(before, emptySet())
 
+        assertEquals(1, gateway.writtenPlayStates.size, "the write was attempted")
         assertTrue(row("e1")!!.sharePending)
         assertEquals(before, sharing.observePending().first())
     }
