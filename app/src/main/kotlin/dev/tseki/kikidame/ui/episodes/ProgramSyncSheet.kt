@@ -11,7 +11,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
@@ -27,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import dev.tseki.kikidame.R
 import dev.tseki.kikidame.domain.LocalStorageUsage
 import dev.tseki.kikidame.domain.Program
+import dev.tseki.kikidame.ui.SheetHorizontalPadding
+import dev.tseki.kikidame.ui.SheetListItem
 import dev.tseki.kikidame.ui.resolve
 import dev.tseki.kikidame.text.toPublishedDateText
 import dev.tseki.kikidame.ui.toText
@@ -107,16 +108,16 @@ private fun ProgramSyncSheet(
     val canSync = program.sourceItemId != null && !program.isGone
     val enabled = program.syncEnabled
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Text(program.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        Text(program.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = SheetHorizontalPadding, vertical = 8.dp))
         // この番組の手元のファイル。保持ルールを触る前に目に入る位置に
         localStorage?.let {
             Text(
                 if (it.episodeCount > 0) stringResource(R.string.episode_list_storage, it.toText().resolve()) else stringResource(R.string.episode_list_storage_empty),
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 24.dp),
+                modifier = Modifier.padding(start = SheetHorizontalPadding, end = SheetHorizontalPadding, bottom = 8.dp),
             )
         }
-        ListItem(
+        SheetListItem(
             modifier = Modifier.combinedClickable(enabled = canSync) { onSetEnabled(!enabled) },
             headlineContent = { Text(stringResource(R.string.episode_list_sync_this_program)) },
             supportingContent = {
@@ -130,7 +131,7 @@ private fun ProgramSyncSheet(
             },
             trailingContent = { Switch(checked = enabled && canSync, onCheckedChange = onSetEnabled, enabled = canSync) },
         )
-        ListItem(
+        SheetListItem(
             modifier = Modifier.alpha(if (enabled) 1f else 0.5f),
             headlineContent = { Text(stringResource(R.string.episode_list_keep_latest)) },
             supportingContent = {
@@ -146,7 +147,7 @@ private fun ProgramSyncSheet(
                 }
             },
         )
-        ListItem(
+        SheetListItem(
             modifier = Modifier
                 .alpha(if (enabled) 1f else 0.5f)
                 .combinedClickable(enabled = enabled) { onDeleteAfterPlayed(!program.retentionRule.deleteAfterPlayed) },
