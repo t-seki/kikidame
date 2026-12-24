@@ -18,15 +18,11 @@ Screenshots: continue, episodes, player, sync settings (English UI).
 
 Requires Android 12 or later. On Google Play, Kikidame is in a closed test and looking for testers ([how to join](#join-the-closed-test-on-google-play)).
 
-Install from Google Play only.
-
-Distribution through GitHub Releases and Obtainium ended with v0.10.0. The APKs on Releases are signed with a different key from the Play version, so by the way Android's signature check works they cannot be installed over the Play version to update it (not tried). To switch, uninstall the Releases version first and then install from Play; your downloaded episodes and playback positions on the phone are deleted.
-
-Kikidame is not on IzzyOnDroid or the main F-Droid repository, because most of its code is written with generative AI (Claude Code), which those repositories do not accept. How generative AI is used in this project is in [CONTRIBUTING.md](./CONTRIBUTING.md#generative-ai).
+You can install Kikidame from Google Play.
 
 ### Join the closed test on Google Play
 
-Kikidame is in a closed test on Google Play before its public release, and testers are wanted. Google requires at least 12 testers to opt in and stay for at least 14 days before a public release, so please stay in the test for the full 14 days.
+Kikidame is in a closed test on Google Play before its public release, and testers are wanted. Google requires at least 12 testers to opt in and stay for at least 14 days before a public release. It would be a great help if you could stay in the test for 14 days or more.
 
 1. Join the Google group [kikidame-testers](https://groups.google.com/g/kikidame-testers) (anyone on the web can join)
 2. After joining the group, open the [test page](https://play.google.com/apps/testing/dev.tseki.kikidame) and opt in
@@ -76,11 +72,10 @@ To record radio programs (Japan's radiko) in this layout and with these tags, us
 
 Changing the source in Settings deletes the programs, episodes, playback positions and audio files on the device and starts over. Choosing another library on the same Jellyfin server and user is not a change of source: the next sync links the programs and episodes again and keeps them. To move from a Jellyfin music library to a books library (the programs, episodes, playback positions, played state and files are linked again by publisher, program name and title):
 
-1. Update Kikidame to a version that can use books libraries
-2. In the Jellyfin dashboard, remove the music library. If the same folder is in both a music and a books library, Jellyfin reuses the items and the books library still shows them as music
-3. Add a library with the content type "Books" for the same folder and wait for the scan to finish
-4. In Kikidame, tap "Library" in Settings, choose the books library and tap "Done". The sync starts
-5. Check that the programs, episodes, in-progress positions and played marks are still there. Programs that could not be linked again stay on the device and are counted in "Remove programs not found on the source" in Settings
+1. In the Jellyfin dashboard, remove the music library. If the same folder is in both a music and a books library, Jellyfin reuses the items and the books library still shows them as music
+2. Add a library with the content type "Books" for the same folder and wait for the scan to finish
+3. In Kikidame, tap "Library" in Settings, choose the books library and tap "Done". The sync starts
+4. Check that the programs, episodes, in-progress positions and played marks are still there. Programs that could not be linked again stay on the device and are counted in "Remove programs not found on the source" in Settings
 
 ## Non-goals
 
