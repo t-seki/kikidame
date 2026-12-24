@@ -25,7 +25,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -48,6 +47,8 @@ import dev.tseki.kikidame.domain.DownloadState
 import dev.tseki.kikidame.domain.EpisodeWithState
 import dev.tseki.kikidame.playback.NowPlayingState
 import dev.tseki.kikidame.text.UiText
+import dev.tseki.kikidame.ui.SheetHorizontalPadding
+import dev.tseki.kikidame.ui.SheetListItem
 import dev.tseki.kikidame.ui.resolve
 import kotlin.time.Duration
 
@@ -160,7 +161,7 @@ internal fun EpisodeActionsSheet(
 ) {
     val local = item.localFile
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Text(item.episode.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        Text(item.episode.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = SheetHorizontalPadding, vertical = 8.dp))
         if (onDownload != null && local == null && item.episode.sourceItemId != null) {
             SheetAction(Icons.Filled.Download, stringResource(R.string.episode_list_action_download)) { onDownload(); onDismiss() }
         }
@@ -182,7 +183,7 @@ internal fun EpisodeActionsSheet(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SheetAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    ListItem(
+    SheetListItem(
         modifier = Modifier.combinedClickable(onClick = onClick),
         leadingContent = { Icon(icon, contentDescription = null) },
         headlineContent = { Text(label) },

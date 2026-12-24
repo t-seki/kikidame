@@ -19,7 +19,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
@@ -40,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import dev.tseki.kikidame.R
 import dev.tseki.kikidame.ui.programs.ProgramFilter.Publisher
 import dev.tseki.kikidame.ui.programs.ProgramFilter.PublisherKey
+import dev.tseki.kikidame.ui.SheetHorizontalPadding
+import dev.tseki.kikidame.ui.SheetListItem
 import dev.tseki.kikidame.ui.resolve
 
 /**
@@ -74,12 +75,12 @@ internal fun FilterSheet(
             focusRequester.requestFocus()
             keyboard?.show()
         }
-        Text(stringResource(R.string.program_list_filter), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        Text(stringResource(R.string.program_list_filter), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = SheetHorizontalPadding, vertical = 8.dp))
         // 文字は本文サイズ（見出しと区別する）。× は空欄に戻すだけで閉じない。キーボードの検索（決定）で閉じて、絞った一覧を見せる
         TextField(
             value = query,
             onValueChange = onQueryChange,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).focusRequester(focusRequester),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = SheetHorizontalPadding).focusRequester(focusRequester),
             textStyle = MaterialTheme.typography.bodyLarge,
             placeholder = { Text(stringResource(R.string.program_list_filter_placeholder)) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
@@ -95,7 +96,7 @@ internal fun FilterSheet(
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onDismiss() }),
         )
         if (publishers.isNotEmpty()) {
-            Text(stringResource(R.string.program_list_publisher), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 4.dp))
+            Text(stringResource(R.string.program_list_publisher), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = SheetHorizontalPadding, top = 16.dp, end = SheetHorizontalPadding, bottom = 4.dp))
             // キーボードの上に収める（imePadding）。シートの高さいっぱいで測ると「全部収まっている」扱いになって
             // 一覧がスクロールせず、ドラッグがシートに渡って閉じてしまう
             LazyColumn(Modifier.weight(1f, fill = false).imePadding()) {
@@ -117,7 +118,7 @@ internal fun FilterSheet(
 
 @Composable
 private fun PublisherChoice(label: String, programCount: Int, selected: Boolean, onClick: () -> Unit) {
-    ListItem(
+    SheetListItem(
         modifier = Modifier.clickable(onClick = onClick),
         leadingContent = { RadioButton(selected = selected, onClick = null) },
         headlineContent = { Text(label) },
