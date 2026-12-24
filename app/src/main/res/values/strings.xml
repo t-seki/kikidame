@@ -125,9 +125,9 @@
     <string name="program_list_tab_starred">Starred</string>
     <string name="program_list_tab_all">All programs</string>
     <!-- Empty Continue tab -->
-    <string name="program_list_continue_empty">Episodes you have partly listened to show up here</string>
+    <string name="program_list_continue_empty">No episodes to continue. Episodes you have partly listened to show up here.</string>
     <!-- Empty Starred tab -->
-    <string name="program_list_starred_empty">Tap ☆ on a program in All programs to add it here</string>
+    <string name="program_list_starred_empty">No starred programs. Tap ☆ on a program in All programs to add it here.</string>
     <!-- Continue row: time left until the end of the episode. %1$d = minutes, rounded up -->
     <plurals name="program_list_continue_remaining">
         <item quantity="one">%1$d min left</item>
