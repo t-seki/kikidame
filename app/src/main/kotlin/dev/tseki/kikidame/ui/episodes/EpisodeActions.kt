@@ -71,7 +71,7 @@ internal class EpisodeActions(
         messages.tryEmit(UiText.Res(R.string.episode_list_msg_pinned))
     }
 
-    /** 固定を外し、外したことを文言で知らせる。 */
+    /** 固定を解除し、解除したことを文言で知らせる。 */
     fun unpin(episodeId: EpisodeId) = launch {
         downloads.unpin(episodeId)
         messages.tryEmit(UiText.Res(R.string.episode_list_msg_unpinned))

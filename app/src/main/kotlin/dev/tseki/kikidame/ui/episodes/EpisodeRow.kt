@@ -144,7 +144,7 @@ internal fun EpisodeRow(
 
 /**
  * 長押しのシート（各回一覧と「続きから」で共通）。ダウンロード（[onDownload]）は null なら出さない
- * （「続きから」の回は必ず手元にある）。固定する（[onPin]）の出す条件は手元にあり固定していない回で、番組が同期対象かは見ない。[syncEnabled] は番組が同期対象か（固定を外す操作の条件）。
+ * （「続きから」の回は必ず手元にある）。固定する（[onPin]）の出す条件は手元にあり固定していない回で、番組が同期対象かは見ない。[syncEnabled] は番組が同期対象か（固定を解除する操作の条件）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -189,7 +189,7 @@
         <item quantity="one">%1$d unpinned file will be deleted when you close this sheet. Pin the episodes you want to keep first.</item>
         <item quantity="other">%1$d unpinned files will be deleted when you close this sheet. Pin the episodes you want to keep first.</item>
     </plurals>
-    <string name="episode_list_disable_sync_confirm">Stop syncing</string>
+    <string name="episode_list_disable_sync_confirm">Stop and delete</string>
     <!-- Pin icon before the title of a pinned episode -->
     <string name="episode_list_pinned">Pinned</string>
     <!-- Icon before the title of the episode that is Now Playing -->

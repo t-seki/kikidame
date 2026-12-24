@@ -182,7 +182,7 @@ internal fun EpisodeListContent(
 ) {
     var sheetFor by remember { mutableStateOf<EpisodeId?>(null) }
     var syncSheet by remember { mutableStateOf(SyncSheetState.Hidden) }
-    // 開いたとき・閉じたときを ViewModel に伝える。閉じたときは Open から外れたとき（onDismiss でも「番組を手元から消す」の
+    // 開いたとき・閉じたときを ViewModel に伝える。閉じたときは Open から外れたとき（onDismiss でも「この番組を手元から削除」の
     // 確認への遷移でも）と、開いたまま画面が作り直されたとき（回転など。syncSheet は Hidden に戻る）のどれでも 1 回だけ呼ぶ
     if (syncSheet == SyncSheetState.Open) {
         DisposableEffect(Unit) {

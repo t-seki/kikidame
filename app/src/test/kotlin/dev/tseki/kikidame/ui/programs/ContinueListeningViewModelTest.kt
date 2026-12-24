@@ -139,7 +139,7 @@ class ContinueListeningViewModelTest {
         assertEquals(listOf(id), signals)
     }
 
-    /** ファイルの削除は各回一覧と同じ文言（同期対象の番組なら「次の同期で落とし直されます」）。 */
+    /** ファイルの削除は各回一覧と同じ文言（同期対象の番組なら「次の同期でもう一度ダウンロードされます」）。 */
     @Test
     fun deletingAFileSaysWhetherTheNextSyncBringsItBack() = runTest(dispatcher) {
         library.programs.value = listOf(harai, ann)
