@@ -25,6 +25,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -466,7 +467,46 @@ class RoomPlaybackSharingTest : JellyfinRefreshTestBase() {
 
         assertEquals(listOf(SourceItemId("e2") to SharedPlayState(Duration.ZERO, true, t1)), gateway.writtenPlayStates)
         assertTrue(row("e1")!!.sharePending)
-        assertEquals(listOf("e1"), sharing.observePending().first().map { it.sourceItemId })
+        assertEquals(listOf(id("e1")), sharing.observePending().first().map { it.episodeId })
+    }
+
+    /** 送り手は未送信の一覧の値の等しさで送り直すかを決める。手元の状態が新しい更新時刻で書かれたときだけ、別の状態になる。 */
+    @Test
+    fun aPendingEpisodeBecomesADifferentValueOnlyWhenTheLocalStateIsWrittenAgain() = runTest {
+        selectBooks()
+        gateway.snapshot = snapshot()
+        repo.refresh()
+        now = t1
+        playback.update(id("e1")) { PlaybackRules.advance(it, 3.minutes, runtime, now) }
+        val first = sharing.observePending().first()
+
+        // 送っている間に手元が変わった扱い: 印は残り、取得元で最後に見た値だけが変わる
+        db.playbackStateDao().markSent(id("e1").value, 1, false, t1, sentPosition = 0, sentPlayed = false, sentUpdatedAt = t1)
+        assertEquals(t1, row("e1")!!.sharedLastPlayedAt)
+        assertEquals(first, sharing.observePending().first())
+
+        now = t2
+        playback.update(id("e1")) { PlaybackRules.advance(it, 4.minutes, runtime, now) }
+        val second = sharing.observePending().first()
+        assertEquals(first.map { it.episodeId }, second.map { it.episodeId })
+        assertNotEquals(first, second)
+    }
+
+    /** 書き込みに失敗した回は未送信のまま残り、同じ値で一覧に出る（送り手は送り直さない）。 */
+    @Test
+    fun sendPendingKeepsPendingWhenTheWriteFails() = runTest {
+        selectBooks()
+        gateway.snapshot = snapshot()
+        repo.refresh()
+        now = t1
+        playback.update(id("e1")) { PlaybackRules.advance(it, 3.minutes, runtime, now) }
+        val before = sharing.observePending().first()
+        gateway.playStateFailure = SourceException.Unreachable()
+
+        sharing.sendPending(before, emptySet())
+
+        assertTrue(row("e1")!!.sharePending)
+        assertEquals(before, sharing.observePending().first())
     }
 
     /** 送っている間に手元が変わったら（再生中の定期保存など）、未送信の印は残す。 */
