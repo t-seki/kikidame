@@ -127,11 +127,11 @@
     <string name="episode_list_sync_settings_on">同期の設定（同期対象）</string>
     <string name="episode_list_sync_settings_off">同期の設定（同期対象外）</string>
     <string name="episode_list_remove_program_title">この番組を手元から削除</string>
-    <string name="episode_list_remove_program_text">「%1$s」を手元から削除しますか。回・ファイル・再生位置もすべて削除されます。この操作は取り消せません。</string>
+    <string name="episode_list_remove_program_text">「%1$s」を手元から削除しますか？ 回・ファイル・再生位置もすべて削除されます。この操作は取り消せません。</string>
     <string name="episode_list_remove_program_confirm">削除</string>
     <string name="episode_list_disable_sync_title">同期を解除</string>
     <plurals name="episode_list_disable_sync_text">
-        <item quantity="other">同期を解除しますか。このシートを閉じると、固定していない %1$d 回のファイルが削除されます。残したい回は、先に固定してください。</item>
+        <item quantity="other">同期を解除しますか？ このシートを閉じると、固定していない %1$d 回のファイルが削除されます。残したい回は、先に固定してください。</item>
     </plurals>
     <string name="episode_list_disable_sync_confirm">解除して削除</string>
     <string name="episode_list_pinned">固定</string>
