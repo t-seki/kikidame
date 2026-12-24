@@ -26,7 +26,7 @@
   - 送る・読む時機と、ほかで変わっていたときにどちらを採るかの規則は、[adr/0010-share-playback-state-via-jellyfin-book-library.md](./adr/0010-share-playback-state-via-jellyfin-book-library.md)。正確なタイミングと待つ長さは、[architecture/playback.md](./architecture/playback.md) の「再生位置と再生済み」
   - サーバに届かないときも手元の再生は止まらない。送れなかった分は次の同期で送る。設定の「最終同期」の下の「再生の共有」に、最後に共有できた時刻と、送れなかったことが出る（通知は出さない）
   - ほかで再生済みになった回も、同期で取り込んだ後は「再生済みなら削除」の対象になる
-  - Jellyfin Web などは、サーバの規則で位置と再生済みを決めるので、閾値が Kikidame の再生済み（末尾から 2 分）と違う。これまでに確かめたサーバの規則は、[architecture/playback.md](./architecture/playback.md) の「再生位置と再生済み」
+  - Jellyfin Web などは、サーバの規則で位置と再生済みを決めるので、閾値が Kikidame の再生済み（末尾から 2 分）と違う。これまでに確かめたサーバの規則は、[adr/0010-share-playback-state-via-jellyfin-book-library.md](./adr/0010-share-playback-state-via-jellyfin-book-library.md) の「確かめた事実」と「結果」
   - Kikidame の再生は、Jellyfin のダッシュボードの「再生中」や再生回数には出ない（再生の報告は送らず、UserData に直接書くため）
   - 書き込みと読み戻しは 10.10.7・12.0.0 のコンテナで確かめた（統合テスト）。10.11 の本番での確かめと、Jellyfin Web の画面での見え方は未確認
   - サーバ側で各回のアイテムが作り直されたとき（ファイル名を変えたときなど）に、サーバの UserData が新しいアイテムに引き継がれるかは未確認。Kikidame の手元にある分は、同期で結び直した後に新しいアイテムへ書き直す

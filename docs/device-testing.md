@@ -95,7 +95,7 @@ $ADB logcat -d | grep JellyfinGateway   # download <id> from 5000000 -> HTTP 206
 ## 同期
 
 同期の入口は 1 つ（`LibraryRefresher`）。番組一覧を引っ張る＝ライブラリ全体の同期（全走査を伴うので、1 番組の同期より重い）、
-各回一覧を引っ張る＝その番組だけの同期（取り込み → この番組だけの `planSync`。全走査を待たずに終わる）。
+各回一覧を引っ張る＝その番組だけの同期（取り込み → この番組だけの `SyncPlanner.planProgram`。全走査を待たずに終わる）。
 定期同期は WorkManager の `sync-periodic`（3 時間）、起動時同期は `sync-once`。状態は次で見える:
 
 ```bash
@@ -165,7 +165,7 @@ $ADB logcat -d | grep -E "SyncWorker|LibraryRefresher"
    sdkmanager --install "extras;google;auto"
    ```
    `~/Android/Sdk/extras/google/auto/desktop-head-unit` に置かれる。Linux 用のバイナリなので `chmod +x` が要ることがある
-2. スマホに Play から Android Auto アプリを入れ、開発者モードにする: Android Auto の設定 → 「バージョン」を 10 回タップ → 右上メニュー「開発者向け設定」→ **「提供元不明のアプリ」を ON**（debug ビルドの「Kikidame (debug)」も release ビルドも Play を通っていないので、これが無いと一覧に出ない）→ 同じメニューの「ヘッドユニット サーバーを起動」
+2. スマホに Play から Android Auto アプリを入れ、開発者モードにする: Android Auto の設定 → 「バージョン」を 10 回タップ → 右上メニュー「開発者向け設定」→ **「提供元不明のアプリ」を ON**（debug ビルドの「Kikidame (debug)」は Play を通っていないので、これが無いと一覧に出ない）→ 同じメニューの「ヘッドユニット サーバーを起動」
 3. アプリを実機に入れる:
    ```bash
    ./gradlew :app:installDebug
