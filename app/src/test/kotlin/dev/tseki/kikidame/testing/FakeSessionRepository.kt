@@ -31,8 +31,9 @@ fun jellyfinReady(lastFetchedAt: Instant? = null, lastAttemptedAt: Instant? = nu
 fun deviceFolderReady() = SessionState.Ready(ConnectedSource.Device(DeviceFolder(DEVICE_TREE, "Radio")), lastFetchedAt = null)
 
 /**
- * 状態を [state] に持つだけの [SessionRepository]。[signInError] があれば [signIn] が投げる。
- * [signOut] は呼ばれたことを [signedOut] に残し、状態をログアウトにする。接続・ライブラリの選択は何もしない。
+ * 状態を [state] に持つだけの [SessionRepository]。[signInError]・[connectSharedFolderError]・[connectDeviceFolderError] があれば
+ * それぞれ [signIn]・[connectSharedFolder]・[connectDeviceFolder] が投げる。
+ * [signOut] は呼ばれたことを [signedOut] に残し、状態をログアウトにする。そのほかの接続・ライブラリの選択は何もしない。
  */
 class FakeSessionRepository(initial: SessionState = jellyfinReady()) : SessionRepository {
     override val state = MutableStateFlow(initial)
@@ -42,8 +43,14 @@ class FakeSessionRepository(initial: SessionState = jellyfinReady()) : SessionRe
     override suspend fun signIn(serverUrl: String, userName: String, password: String) {
         signInError?.let { throw it }
     }
-    override suspend fun connectSharedFolder(connection: SmbConnection) = Unit
-    override suspend fun connectDeviceFolder(treeUri: String) = Unit
+    var connectSharedFolderError: Exception? = null
+    override suspend fun connectSharedFolder(connection: SmbConnection) {
+        connectSharedFolderError?.let { throw it }
+    }
+    var connectDeviceFolderError: Exception? = null
+    override suspend fun connectDeviceFolder(treeUri: String) {
+        connectDeviceFolderError?.let { throw it }
+    }
     var listLibrariesError: Exception? = null
     override suspend fun listLibraries(): List<LibraryView> {
         listLibrariesError?.let { throw it }
