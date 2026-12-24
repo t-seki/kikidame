@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
-/** 各回の詳細の値の組み立て。ラベルと定型の値は [UiText] なので、日本語（`values-ja/`）で解決して比較する（Robolectric）。 */
+/** 回の詳細の値の組み立て。ラベルと定型の値は [UiText] なので、日本語（`values-ja/`）で解決して比較する（Robolectric）。 */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "ja")
 class EpisodeDetailsTest {
@@ -46,12 +46,12 @@ class EpisodeDetailsTest {
     @Test
     fun userSectionsCollapseMissingFileAndPlayback() {
         val sections = EpisodeDetails.sections(EpisodeWithState(episode, null, null), program)
-        assertEquals(listOf("各回", "手元", "再生"), sections.map { it.title.resolve(context) })
+        assertEquals(listOf("回", "手元", "再生"), sections.map { it.title.resolve(context) })
         assertEquals(
-            listOf(Row("公開日", "2026-09-18"), Row("出演者", "なし"), Row("配信元", "TBSラジオ"), Row("尺", "1:00:00"), Row("サイズ", "21.9 MB")),
+            listOf(Row("公開日", "2026-09-18"), Row("出演者", "なし"), Row("配信元", "TBSラジオ"), Row("長さ", "1:00:00"), Row("サイズ", "21.9 MB")),
             sections[0].rows.text(),
         )
-        assertEquals(listOf(Row("状態", "手元に無い")), sections[1].rows.text())
+        assertEquals(listOf(Row("状態", "手元になし")), sections[1].rows.text())
         assertEquals(listOf(Row("再生位置", "記録なし")), sections[2].rows.text())
     }
 
@@ -88,7 +88,7 @@ class EpisodeDetailsTest {
         val rows = EpisodeDetails.technicalRows(item).text()
         assertEquals(Row("取得元 ID", "abc123"), rows[0])
         assertEquals(Row("ID（アプリ内）", "42"), rows[1])
-        assertEquals(Row("公開日（記録の瞬間、UTC）", "2026-09-17T15:00:00Z"), rows[2])
+        assertEquals(Row("公開日（UTC の日時）", "2026-09-17T15:00:00Z"), rows[2])
         assertTrue(rows.any { it == Row("保存先", "なし") })
         assertTrue(rows.any { it == Row("失敗回数", "3 回") })
         assertTrue(rows.any { it == Row("最終試行", "2026-09-18 12:04") })
@@ -107,7 +107,7 @@ class EpisodeDetailsTest {
     @Test
     fun localOnlyEpisodeSaysSo() {
         val rows = EpisodeDetails.technicalRows(EpisodeWithState(episode.copy(sourceItemId = null, addedAt = null), null, null)).text()
-        assertEquals(Row("取得元 ID", "なし（手元だけの各回）"), rows[0])
+        assertEquals(Row("取得元 ID", "なし（手元だけの回）"), rows[0])
         assertEquals(Row("取り込み日時", "なし"), rows[3])
         assertFalse(rows.any { it.first == "保存先" })
     }

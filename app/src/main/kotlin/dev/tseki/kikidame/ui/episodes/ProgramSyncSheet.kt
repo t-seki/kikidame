@@ -31,14 +31,14 @@ import dev.tseki.kikidame.ui.resolve
 import dev.tseki.kikidame.text.toPublishedDateText
 import dev.tseki.kikidame.ui.toText
 
-/** 同期のシートの状態。「番組を手元から消す」はシートを閉じて確認ダイアログを開く遷移なので、1 つの値で持つ。 */
+/** 同期のシートの状態。「この番組を手元から削除」はシートを閉じて確認ダイアログを開く遷移なので、1 つの値で持つ。 */
 internal enum class SyncSheetState { Hidden, Open, ConfirmRemove }
 
 /**
- * 番組の同期のシート（[ProgramSyncSheet]）と、番組を消す確認・同期をやめる確認の 2 つのダイアログ。
+ * 番組の同期のシート（[ProgramSyncSheet]）と、番組を削除する確認・同期を解除する確認の 2 つのダイアログ。
  * 状態は呼び出し側が持ち（トップバーのボタンで開くため）、番組が読めるまでは何も出さない。ViewModel は呼ばない
  * （シートを開いた・閉じたを伝えるのは呼び出し側）。
- * 同期をやめる確認は、呼び出し側から引数で渡される [pendingDisable]（null なら出さない）で開き、[SyncSheetState] とは関係ない。
+ * 同期を解除する確認は、呼び出し側から引数で渡される [pendingDisable]（null なら出さない）で開き、[SyncSheetState] とは関係ない。
  */
 @Composable
 internal fun ProgramSyncDialogs(

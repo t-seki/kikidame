@@ -125,15 +125,15 @@
 
     <!-- episode_list -->
     <string name="episode_list_sync_settings_on">同期の設定（同期対象）</string>
-    <string name="episode_list_sync_settings_off">同期の設定（同期していない）</string>
-    <string name="episode_list_remove_program_title">この番組を手元から消しますか？</string>
-    <string name="episode_list_remove_program_text">「%1$s」の各回・ファイル・再生位置をすべて消します。この操作は取り消せません。</string>
-    <string name="episode_list_remove_program_confirm">手元から消す</string>
-    <string name="episode_list_disable_sync_title">同期をやめますか？</string>
+    <string name="episode_list_sync_settings_off">同期の設定（同期対象外）</string>
+    <string name="episode_list_remove_program_title">この番組を手元から削除</string>
+    <string name="episode_list_remove_program_text">「%1$s」を手元から削除しますか？ 回・ファイル・再生位置もすべて削除されます。この操作は取り消せません。</string>
+    <string name="episode_list_remove_program_confirm">削除</string>
+    <string name="episode_list_disable_sync_title">同期を解除</string>
     <plurals name="episode_list_disable_sync_text">
-        <item quantity="other">固定されていない %1$d 回のファイルが、このシートを閉じると削除されます。残したい回は先に固定してください。</item>
+        <item quantity="other">同期を解除しますか？ このシートを閉じると、固定していない %1$d 回のファイルが削除されます。残したい回は、先に固定してください。</item>
     </plurals>
-    <string name="episode_list_disable_sync_confirm">同期をやめる</string>
+    <string name="episode_list_disable_sync_confirm">解除して削除</string>
     <string name="episode_list_pinned">固定</string>
     <string name="episode_list_now_playing_playing">聴いている回（再生中）</string>
     <string name="episode_list_now_playing_paused">聴いている回（一時停止中）</string>
@@ -145,55 +145,55 @@
     <string name="episode_list_status_waiting_wifi">Wi-Fi 待ち</string>
     <string name="episode_list_action_download">ダウンロード（固定）</string>
     <string name="episode_list_action_pin">固定する（保持ルールの対象外にする）</string>
-    <string name="episode_list_action_unpin">固定を外す（保持ルールの対象にする）</string>
+    <string name="episode_list_action_unpin">固定を解除（保持ルールの対象に戻す）</string>
     <string name="episode_list_action_delete_file">ファイルを削除（再生位置は残る）</string>
-    <string name="episode_list_action_delete_episode">この回を消す（取得元に無いため戻せない）</string>
+    <string name="episode_list_action_delete_episode">この回を削除（取得元にないため取り消せない）</string>
     <string name="episode_list_action_details">詳細</string>
     <string name="episode_list_storage">手元のファイル: %1$s</string>
-    <string name="episode_list_storage_empty">手元にファイルはありません</string>
+    <string name="episode_list_storage_empty">手元のファイルはありません。</string>
     <string name="episode_list_sync_this_program">この番組を同期する</string>
-    <string name="episode_list_sync_gone">取得元に見つかりません（%1$s から）。同期は止まっています。手元の回はそのまま聴けます</string>
-    <string name="episode_list_sync_unavailable">取得元に見つかっていないため同期できません</string>
-    <string name="episode_list_sync_description">保持ルールに従って自動でダウンロードし、外れた回を削除します。固定した回は残ります</string>
+    <string name="episode_list_sync_gone">取得元に見つかりません（%1$s から）。同期は止まっていますが、手元の回は聴けます。</string>
+    <string name="episode_list_sync_unavailable">取得元に見つからないため、同期できません。</string>
+    <string name="episode_list_sync_description">保持ルールに従って自動でダウンロードし、対象から外れた回を削除します。固定した回は残ります。</string>
     <string name="episode_list_keep_latest">最新 N 回まで保持</string>
     <plurals name="episode_list_keep_latest_choice">
         <item quantity="other">%d 回</item>
     </plurals>
     <string name="episode_list_keep_unlimited">上限なし</string>
     <string name="episode_list_delete_after_played">再生済みなら削除</string>
-    <string name="episode_list_delete_after_played_description">聴き終えた回を次の同期で手元から消します</string>
-    <string name="episode_list_remove_program">この番組を手元から消す</string>
-    <string name="episode_list_msg_pinned">固定しました。保持ルールの対象外になります</string>
-    <string name="episode_list_msg_unpinned">固定を外しました。保持ルールの対象になります</string>
-    <string name="episode_list_msg_file_deleted_synced">ファイルを削除しました。同期対象の番組なので、保持すべき回なら次の同期で落とし直されます</string>
-    <string name="episode_list_msg_file_deleted">ファイルを削除しました。再生位置は残っています</string>
-    <string name="episode_list_msg_episode_removed">この回は取得元に無いため、一覧からも消しました</string>
+    <string name="episode_list_delete_after_played_description">聴き終えた回を、次の同期で手元から削除します。</string>
+    <string name="episode_list_remove_program">この番組を手元から削除</string>
+    <string name="episode_list_msg_pinned">固定しました。保持ルールの対象外になります。</string>
+    <string name="episode_list_msg_unpinned">固定を解除しました。保持ルールの対象に戻ります。</string>
+    <string name="episode_list_msg_file_deleted_synced">ファイルを削除しました。保持ルールに合う回は、次の同期でもう一度ダウンロードされます。</string>
+    <string name="episode_list_msg_file_deleted">ファイルを削除しました。再生位置は残っています。</string>
+    <string name="episode_list_msg_episode_removed">取得元に見つからない回なので、一覧からも削除しました。</string>
     <string name="episode_list_msg_action_failed">操作を完了できませんでした。時間をおいて、もう一度お試しください。</string>
 
     <!-- episode_details -->
-    <string name="episode_details_title">各回の詳細</string>
-    <string name="episode_details_section_episode">各回</string>
+    <string name="episode_details_title">回の詳細</string>
+    <string name="episode_details_section_episode">回</string>
     <string name="episode_details_published">公開日</string>
     <string name="episode_details_performers">出演者</string>
     <string name="episode_details_publisher">配信元</string>
-    <string name="episode_details_runtime">尺</string>
+    <string name="episode_details_runtime">長さ</string>
     <string name="episode_details_size">サイズ</string>
     <string name="episode_details_section_device">手元</string>
     <string name="episode_details_state">状態</string>
-    <string name="episode_details_not_on_device">手元に無い</string>
+    <string name="episode_details_not_on_device">手元になし</string>
     <string name="episode_details_pin">固定</string>
     <string name="episode_details_pinned">固定（保持ルールの対象外）</string>
-    <string name="episode_details_not_pinned">固定していない</string>
+    <string name="episode_details_not_pinned">固定なし</string>
     <string name="episode_details_downloaded_at">ダウンロード日時</string>
     <string name="episode_details_section_playback">再生</string>
     <string name="episode_details_position">再生位置</string>
     <string name="episode_details_no_record">記録なし</string>
     <string name="episode_details_source_id">取得元 ID</string>
-    <string name="episode_details_source_id_none">なし（手元だけの各回）</string>
+    <string name="episode_details_source_id_none">なし（手元だけの回）</string>
     <string name="episode_details_app_id">ID（アプリ内）</string>
-    <string name="episode_details_published_raw">公開日（記録の瞬間、UTC）</string>
+    <string name="episode_details_published_raw">公開日（UTC の日時）</string>
     <string name="episode_details_added_at">取り込み日時</string>
-    <string name="episode_details_container">コンテナ</string>
+    <string name="episode_details_container">ファイル形式</string>
     <string name="episode_details_path">保存先</string>
     <string name="episode_details_attempts">失敗回数</string>
     <plurals name="episode_details_attempts_value">
@@ -202,10 +202,10 @@
     <string name="episode_details_last_attempt">最終試行</string>
     <string name="episode_details_playback_updated_at">再生記録の更新日時</string>
     <string name="episode_details_technical">技術的な詳細</string>
-    <string name="episode_details_technical_description">ID・記録の生の値・保存先など。長押しでコピー</string>
-    <string name="episode_details_collapse">畳む</string>
+    <string name="episode_details_technical_description">ID・保存先・内部の記録など。長押しでコピーできます。</string>
+    <string name="episode_details_collapse">折りたたむ</string>
     <string name="episode_details_expand">展開</string>
-    <string name="episode_details_copied">コピーしました</string>
+    <string name="episode_details_copied">コピーしました。</string>
 
     <!-- player -->
     <string name="player_speed">倍速</string>

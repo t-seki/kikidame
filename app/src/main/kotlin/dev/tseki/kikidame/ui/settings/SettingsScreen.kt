@@ -270,7 +270,7 @@ internal fun SettingsContent(
             val smb = (connected as? ConnectedSource.Smb)?.connection
             val deviceFolder = (connected as? ConnectedSource.Device)?.folder
             val isConnected = jellyfinSession != null || smb != null || deviceFolder != null
-            // 値を見せる行はラベル上・値下（各回の詳細と同じ向き）。操作の行は操作名が上で説明が下
+            // 値を見せる行はラベル上・値下（回の詳細と同じ向き）。操作の行は操作名が上で説明が下
             // 今の取得元（種類と場所）を出す。取得元は同時に 1 つ
             SectionTitle(stringResource(R.string.settings_section_source))
             ValueRow(
