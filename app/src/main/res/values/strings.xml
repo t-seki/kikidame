@@ -51,7 +51,7 @@
     <string name="connect_submit">Connect</string>
     <string name="connect_error_https_only">Only https:// URLs are supported</string>
     <!-- Saving credentials failed. %1$s = exception class name -->
-    <string name="connect_error_save_failed">Could not save: %1$s</string>
+    <string name="connect_error_save_failed">Could not save the connection settings. Try again later.</string>
     <!-- Appended to an "unreachable" error on Android 17+ when the local-network permission is denied. Starts with a line break -->
     <string name="connect_hint_local_network_permission">\nThe “Local network” permission is not granted. Allow it under Settings → Apps → Kikidame → Permissions</string>
 
@@ -96,7 +96,7 @@
     <string name="smb_error_unauthorized">Wrong username or password, or no access to this share</string>
     <string name="smb_error_unreachable">Cannot reach the NAS. Check the host and your network</string>
     <!-- %1$s = reason reported by the share -->
-    <string name="smb_error_failed">Could not read the shared folder: %1$s</string>
+    <string name="smb_error_failed">Could not read the shared folder. Check the share name and the folder.</string>
 
     <!-- ===== library_pick: choose which Jellyfin library to use ===== -->
     <string name="library_pick_title">Choose a library</string>
@@ -503,7 +503,7 @@
     <string name="sync_error_unauthorized">Wrong username or password</string>
     <string name="sync_error_unreachable_connect">Cannot reach the server. Check the URL and your network</string>
     <!-- %1$s = message from the source -->
-    <string name="sync_error_server_failed">The source returned an error: %1$s</string>
+    <string name="sync_error_server_failed">Could not load from the server. Try again later.</string>
 
     <!-- ===== sync_failure: the notification shown when background sync has kept failing. Resolved where the notification is built (ADR 0006 の例外) ===== -->
     <!-- Name of the notification channel, shown in the system's notification settings for the app -->

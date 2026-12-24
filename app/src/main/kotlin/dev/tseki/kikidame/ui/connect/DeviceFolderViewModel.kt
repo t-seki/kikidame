@@ -13,6 +13,7 @@ import dev.tseki.kikidame.domain.UnsupportedFolderException
 import dev.tseki.kikidame.sync.LibraryRefresher
 import dev.tseki.kikidame.sync.SyncScheduler
 import dev.tseki.kikidame.text.UiText
+import dev.tseki.kikidame.text.withErrorDetail
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -86,7 +87,7 @@ class DeviceFolderViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 // DataStore の失敗。落とさずに画面へ
-                _uiState.update { it.copy(isSubmitting = false, error = UiText.Res(R.string.connect_error_save_failed, e::class.simpleName.orEmpty())) }
+                _uiState.update { it.copy(isSubmitting = false, error = UiText.Res(R.string.connect_error_save_failed).withErrorDetail(e::class.simpleName)) }
             }
         }
     }

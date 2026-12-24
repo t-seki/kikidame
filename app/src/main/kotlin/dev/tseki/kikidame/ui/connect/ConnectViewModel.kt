@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tseki.kikidame.R
 import dev.tseki.kikidame.text.UiText
+import dev.tseki.kikidame.text.withErrorDetail
 import dev.tseki.kikidame.domain.SourceException
 import dev.tseki.kikidame.domain.SessionRepository
 import dev.tseki.kikidame.domain.SessionState
@@ -65,7 +66,7 @@ class ConnectViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 // DataStore / Keystore の失敗。落とさずに画面へ
-                _uiState.update { it.copy(isSubmitting = false, error = UiText.Res(R.string.connect_error_save_failed, e::class.simpleName.orEmpty())) }
+                _uiState.update { it.copy(isSubmitting = false, error = UiText.Res(R.string.connect_error_save_failed).withErrorDetail(e::class.simpleName)) }
             }
         }
     }
