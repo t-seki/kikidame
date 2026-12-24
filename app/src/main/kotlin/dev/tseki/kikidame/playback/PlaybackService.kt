@@ -24,7 +24,6 @@ import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.AndroidEntryPoint
 import dev.tseki.kikidame.MainActivity
 import dev.tseki.kikidame.R
-import dev.tseki.kikidame.text.UiText
 import dev.tseki.kikidame.di.ApplicationScope
 import dev.tseki.kikidame.data.db.SharedPlaybackRow
 import dev.tseki.kikidame.data.repository.PlaybackSharing
@@ -85,12 +84,7 @@ class PlaybackService : MediaLibraryService() {
         override fun onPlayerError(error: PlaybackException) {
             Log.w(TAG, "playback failed, clearing the queue", error)
             session?.player?.clearMediaItems()
-            nowPlaying.say(
-                when (error.errorCode) {
-                    PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> UiText.Res(R.string.playback_error_file_not_found)
-                    else -> UiText.Res(R.string.playback_error_failed, error.errorCodeName)
-                },
-            )
+            nowPlaying.say(playbackErrorText(error.errorCode, error.errorCodeName))
         }
     }
     override fun onCreate() {

@@ -532,8 +532,8 @@
     <string name="playback_skip_forward">Forward 10 s</string>
     <!-- Snackbar shown when playback stopped because the local file of the episode is gone -->
     <string name="playback_error_file_not_found">Stopped playback because the file could not be found</string>
-    <!-- Snackbar shown when playback failed for another reason. %1$s = Media3 error code name, e.g. ERROR_CODE_DECODING_FAILED -->
-    <string name="playback_error_failed">Stopped because playback failed (%1$s)</string>
+    <!-- Snackbar shown when playback failed for another reason. The Media3 error code name (e.g. ERROR_CODE_DECODING_FAILED) is appended with common_error_detail -->
+    <string name="playback_error_failed">Could not continue playback. Try again later.</string>
 
     <!-- ===== auto: Android Auto browse tree ===== -->
     <!-- Browse tab (first): episodes the user has started but not finished, most recently listened first -->

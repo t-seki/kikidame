@@ -220,15 +220,15 @@
     <string name="player_next">次の回</string>
     <string name="player_seek_back">10 秒戻る</string>
     <string name="player_seek_forward">10 秒進む</string>
-    <string name="player_sleep_description">時間が来るか今の回が終わったら一時停止します。一時停止している間は時間が進みません</string>
+    <string name="player_sleep_description">時間が来るか今の回が終わると、一時停止します。一時停止中は、タイマーも止まります。</string>
     <plurals name="player_sleep_minutes">
         <item quantity="other">%d 分</item>
     </plurals>
     <string name="player_sleep_until_end">この回の終わりまで</string>
     <string name="player_sleep_off">解除</string>
     <string name="player_swipe_delta">%1$s 秒</string>
-    <string name="player_error_not_on_device">この回は手元にありません</string>
-    <string name="player_error_file_missing">ファイルが見つかりません。手元の記録を整理しました</string>
+    <string name="player_error_not_on_device">この回は手元にありません。</string>
+    <string name="player_error_file_missing">ファイルが見つからないため、再生できませんでした。ダウンロードの記録を削除しました。</string>
 
     <!-- settings -->
     <string name="settings_title">設定</string>
@@ -389,8 +389,8 @@
     <!-- playback -->
     <string name="playback_skip_back">10 秒戻る</string>
     <string name="playback_skip_forward">10 秒進む</string>
-    <string name="playback_error_file_not_found">ファイルが見つからないため再生を止めました</string>
-    <string name="playback_error_failed">再生に失敗したため止めました（%1$s）</string>
+    <string name="playback_error_file_not_found">ファイルが見つからないため、再生を停止しました。</string>
+    <string name="playback_error_failed">再生を続けられませんでした。時間をおいて、もう一度お試しください。</string>
 
     <!-- auto -->
     <string name="auto_root_continue">続きから</string>
