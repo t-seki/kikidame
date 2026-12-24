@@ -61,7 +61,7 @@ class ContinueListeningViewModel @Inject constructor(
     private val actions = EpisodeActions(viewModelScope, downloads, _messages, TAG, "continue listening action failed")
 
     private val _markedPlayed = MutableSharedFlow<EpisodeId>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    /** 「続きから」で再生済みにした各回。画面は「再生済みにしました」と［元に戻す］を出す。 */
+    /** 「続きから」で再生済みにした各回。画面は「再生済みにしました。」と［元に戻す］を出す。 */
     val markedPlayed: Flow<EpisodeId> = _markedPlayed
 
     /**
