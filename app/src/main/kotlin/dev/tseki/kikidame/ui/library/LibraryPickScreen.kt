@@ -120,7 +120,7 @@ private fun LibraryRow(library: LibraryView, selected: Boolean, onClick: () -> U
             Text(library.name, color = if (library.isSelectable) MaterialTheme.colorScheme.onSurface else disabledColor)
         },
         supportingContent = {
-            // 補足は種類だけ（種類が取れない音楽・ブックのライブラリは「音楽」「本」、それ以外で取れなければ何も出さない）
+            // 補足は種類だけ（種類が取れない音楽・ブックのライブラリは「音楽」「ブック」、それ以外で取れなければ何も出さない）
             val type = library.collectionType?.let { collectionTypeLabel(it) } ?: when (library.kind) {
                 LibraryKind.MUSIC -> stringResource(R.string.library_pick_type_music)
                 LibraryKind.BOOKS -> stringResource(R.string.library_pick_type_books)

@@ -11,6 +11,7 @@ import dev.tseki.kikidame.domain.SessionState
 import dev.tseki.kikidame.domain.SmbConnection
 import dev.tseki.kikidame.sync.LibraryRefresher
 import dev.tseki.kikidame.text.UiText
+import dev.tseki.kikidame.text.withErrorDetail
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -92,7 +93,7 @@ class SmbConnectViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 // DataStore / Keystore の失敗。落とさずに画面へ
-                _uiState.update { it.copy(isSubmitting = false, error = UiText.Res(R.string.connect_error_save_failed, e::class.simpleName.orEmpty())) }
+                _uiState.update { it.copy(isSubmitting = false, error = UiText.Res(R.string.connect_error_save_failed).withErrorDetail(e::class.simpleName)) }
             }
         }
     }
@@ -102,5 +103,5 @@ class SmbConnectViewModel @Inject constructor(
 internal fun SourceException.toSmbUserMessage(): UiText = when (this) {
     is SourceException.Unauthorized -> UiText.Res(R.string.smb_error_unauthorized)
     is SourceException.Unreachable -> UiText.Res(R.string.smb_error_unreachable)
-    is SourceException.Failed -> UiText.Res(R.string.smb_error_failed, message.orEmpty())
+    is SourceException.Failed -> UiText.Res(R.string.smb_error_failed).withErrorDetail(message)
 }

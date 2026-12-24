@@ -24,63 +24,63 @@
 
     <!-- connect -->
     <string name="connect_title">Jellyfin に接続</string>
-    <string name="connect_server">サーバ</string>
-    <string name="connect_server_hint">https:// のみ。スキームは省略できます</string>
+    <string name="connect_server">サーバー</string>
+    <string name="connect_server_hint">https:// で始まる URL。https:// は省略できます。</string>
     <string name="connect_user_name">ユーザー名</string>
     <string name="connect_password">パスワード</string>
     <string name="connect_submit">接続</string>
-    <string name="connect_error_https_only">https:// の URL だけ使えます</string>
-    <string name="connect_error_save_failed">保存に失敗しました: %1$s</string>
-    <string name="connect_hint_local_network_permission">\n「ローカルネットワーク」の権限が許可されていません。設定 → アプリ → Kikidame → 権限 から許可してください</string>
+    <string name="connect_error_https_only">https:// で始まる URL だけ使えます。</string>
+    <string name="connect_error_save_failed">接続の設定を保存できませんでした。時間をおいて、もう一度お試しください。</string>
+    <string name="connect_hint_local_network_permission">\n「ローカルネットワーク」の権限がありません。設定 > アプリ > Kikidame > 権限 で許可してください。</string>
 
     <!-- source_pick -->
     <string name="source_pick_title">取得元を選ぶ</string>
-    <string name="source_pick_description">番組をどこから取ってきますか？ あとで設定から変えられます</string>
+    <string name="source_pick_description">番組の取得元を選んでください。後から設定で変えられます。</string>
     <string name="source_pick_jellyfin">Jellyfin に接続</string>
-    <string name="source_pick_jellyfin_description">Jellyfin サーバのブックか音楽のライブラリを使う</string>
+    <string name="source_pick_jellyfin_description">Jellyfin サーバーのブックか音楽のライブラリを使います。</string>
     <string name="source_pick_smb">NAS の共有フォルダ（SMB）</string>
-    <string name="source_pick_smb_description">共有フォルダの録音を直接読む。フォルダは 配信元 / 番組 / 各回のファイル の構成</string>
+    <string name="source_pick_smb_description">共有フォルダの録音を読み込みます。フォルダは「配信元 / 番組 / 各回のファイル」の構成にします。</string>
     <string name="source_pick_device">端末のフォルダ</string>
-    <string name="source_pick_device_description">内部ストレージか SD カードのフォルダの録音をコピーして聴く。フォルダは 配信元 / 番組 / 各回のファイル の構成</string>
+    <string name="source_pick_device_description">内部ストレージか SD カードのフォルダの録音を、コピーして聴きます。フォルダは「配信元 / 番組 / 各回のファイル」の構成にします。</string>
 
     <!-- device_folder -->
     <string name="device_folder_title">端末のフォルダ</string>
-    <string name="device_folder_description">録音を置いたフォルダを選びます。その下は 配信元 / 番組 / 各回のファイル の構成にします。例:</string>
+    <string name="device_folder_description">録音を置いたフォルダを選んでください。中は「配信元 / 番組 / 各回のファイル」の構成にします。例:</string>
     <string name="device_folder_example">Radio/&lt;配信元&gt;/&lt;番組&gt;/&lt;回&gt;.m4a</string>
-    <string name="device_folder_pick_hint">この例では Radio を選びます。内部ストレージの直下や Download そのものは Android の決まりで選べないので、その下にフォルダを作って選んでください。</string>
-    <string name="device_folder_copy_hint">ほかの取得元と同じく、各回はアプリの中にコピーしてから聴きます。フォルダの中のファイルを変えたり消したりはしません。</string>
-    <string name="device_folder_storage_hint">コピーした回は、フォルダのファイルとアプリの中のコピーとで、端末の容量を二重に使います。番組ごとの同期対象と保持ルールで、コピーする数を絞れます。</string>
-    <string name="device_folder_keep_hint">フォルダのファイルは消さずに置いておいてください。フォルダからファイルを消すと、その回は取得元から消えたものとして扱われ、手元のコピーも消えます（固定していても消えます）。</string>
+    <string name="device_folder_pick_hint">この例では Radio を選びます。内部ストレージの直下と Download フォルダは、Android の制限で選べません。その中にフォルダを作って選んでください。</string>
+    <string name="device_folder_copy_hint">各回はアプリの中にコピーしてから聴きます。元のフォルダのファイルは、変更も削除もしません。</string>
+    <string name="device_folder_storage_hint">元のファイルとコピーの両方が、端末の容量を使います。コピーする回は、番組ごとの同期対象と保持ルールで絞れます。</string>
+    <string name="device_folder_keep_hint">元のフォルダのファイルは残しておいてください。削除すると、次の同期で手元のコピーも削除されます。固定した回も同じです。</string>
     <string name="device_folder_pick">フォルダを選ぶ</string>
     <string name="device_folder_internal_storage">内部ストレージ</string>
-    <string name="device_folder_lost">フォルダ「%1$s」につながっていません。フォルダを選び直してください</string>
-    <string name="device_folder_error_not_device">端末のフォルダではありません。内部ストレージか SD カードのフォルダを選び直してください</string>
-    <string name="device_folder_error_failed">フォルダを読めませんでした。フォルダを選び直してください</string>
+    <string name="device_folder_lost">フォルダ「%1$s」に接続していません。フォルダを選び直してください。</string>
+    <string name="device_folder_error_not_device">端末のフォルダではありません。内部ストレージか SD カードのフォルダを選び直してください。</string>
+    <string name="device_folder_error_failed">フォルダを読み込めませんでした。フォルダを選び直してください。</string>
 
     <!-- smb_connect -->
     <string name="smb_connect_title">共有フォルダに接続</string>
     <string name="smb_connect_host">ホスト</string>
-    <string name="smb_connect_host_hint">名前か IP アドレス（例: 192.168.1.10）。名前はこの端末から引けるものだけ</string>
+    <string name="smb_connect_host_hint">名前か IP アドレス（例: 192.168.1.10）。名前は、この端末から接続できるものだけ使えます。</string>
     <string name="smb_connect_share">共有名</string>
     <string name="smb_connect_path">共有の中のフォルダ（省略可）</string>
-    <string name="smb_connect_path_hint">空なら共有の直下。その下に 配信元 / 番組 / 各回のファイル</string>
+    <string name="smb_connect_path_hint">空欄なら共有の直下を使います。中は「配信元 / 番組 / 各回のファイル」の構成にします。</string>
     <string name="smb_connect_guest">ゲストとして接続</string>
-    <string name="smb_connect_error_invalid">ホスト・共有名・フォルダを確認してください</string>
-    <string name="smb_error_unauthorized">ユーザー名かパスワードが違うか、この共有に入る権限がありません</string>
-    <string name="smb_error_unreachable">NAS に接続できません。ホストとネットワークを確認してください</string>
-    <string name="smb_error_failed">共有フォルダを読めませんでした: %1$s</string>
+    <string name="smb_connect_error_invalid">ホスト・共有名・フォルダを確かめてください。</string>
+    <string name="smb_error_unauthorized">ユーザー名かパスワードが違うか、この共有を使う権限がありません。</string>
+    <string name="smb_error_unreachable">NAS に接続できませんでした。ホストとネットワークを確かめてください。</string>
+    <string name="smb_error_failed">共有フォルダを読み込めませんでした。共有名とフォルダを確かめてください。</string>
 
     <!-- library_pick -->
     <string name="library_pick_title">ライブラリを選ぶ</string>
-    <string name="library_pick_none_selectable">音楽ライブラリもブックのライブラリもありません。Jellyfin 側でラジオ録音をブックのライブラリ（または音楽ライブラリ）として追加してから再読み込みしてください</string>
+    <string name="library_pick_none_selectable">使えるライブラリはありません。Jellyfin でブックか音楽のライブラリを追加してから、再読み込みしてください。</string>
     <string name="library_pick_confirm">決定</string>
     <string name="library_pick_reload">再読み込み</string>
-    <string name="library_pick_selectable_only">音楽とブックのライブラリだけを選べます</string>
+    <string name="library_pick_selectable_only">ブックか音楽のライブラリだけ選べます。</string>
     <string name="library_pick_type_music">音楽</string>
     <string name="library_pick_type_movies">映画</string>
-    <string name="library_pick_type_tvshows">番組（TV）</string>
+    <string name="library_pick_type_tvshows">テレビ番組</string>
     <string name="library_pick_type_photos">写真・ホームビデオ</string>
-    <string name="library_pick_type_books">本</string>
+    <string name="library_pick_type_books">ブック</string>
     <string name="library_pick_type_musicvideos">ミュージックビデオ</string>
     <string name="library_pick_type_boxsets">コレクション</string>
     <string name="library_pick_type_playlists">プレイリスト</string>
@@ -369,9 +369,9 @@
     <string name="sync_error_unreachable">取得元に接続できませんでした。取得元の状態と通信を確かめてください。</string>
     <string name="sync_error_fetch_failed">取得元から読み込めませんでした。時間をおいて、もう一度お試しください。</string>
     <string name="sync_error_import_failed">番組の一覧を更新できませんでした。時間をおいて、もう一度お試しください。</string>
-    <string name="sync_error_unauthorized">ユーザー名またはパスワードが違います</string>
-    <string name="sync_error_unreachable_connect">サーバに接続できません。URL とネットワークを確認してください</string>
-    <string name="sync_error_server_failed">取得元がエラーを返しました: %1$s</string>
+    <string name="sync_error_unauthorized">ユーザー名かパスワードが違います。</string>
+    <string name="sync_error_unreachable_connect">サーバーに接続できませんでした。URL とネットワークを確かめてください。</string>
+    <string name="sync_error_server_failed">サーバーから読み込めませんでした。時間をおいて、もう一度お試しください。</string>
     <string name="sync_failure_channel_name">同期</string>
     <string name="sync_failure_notification_title">同期できていません</string>
     <string name="sync_failure_notification_text">%1$d 時間以上、新しい回を取得できていません。%2$s</string>
