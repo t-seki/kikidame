@@ -21,6 +21,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.assertEquals
@@ -215,7 +216,29 @@ class SharedFolderScanTest : RefreshTestBase() {
         assertNotNull(db.localFileDao().findByEpisode(db.episodeDao().findBySourceItemId("P/A/2.m4a")!!.id))
     }
 
+    /** Given 共有フォルダの全体の同期、When 番組ごとの取り込みで予約・削除が行われる、Then 結果の件数（新しい回・予約・削除）が今と同じである。 */
+    @Test
+    fun downloadsAndDeletionsOfThePerProgramImportAreCountedInTheResult() = runTest {
+        connect()
+        folder.put("P/A/1.m4a")
+        repo().refresh()
+        val programId = db.programDao().findBySourceItemId("P/A")!!.id
+        db.programDao().updateSync(programId, syncEnabled = true, keepLatest = 1, deleteAfterPlayed = false)
+        val a1 = db.episodeDao().findBySourceItemId("P/A/1.m4a")!!.id
+        markDoneAt(a1, File(directory.root, "a1.m4a"), pinned = false)
+        tags.tagsByPath["P/A/2.m4a"] = AudioTags(title = "第2回", date = "2099-01-01", duration = 30.minutes)
+        folder.put("P/A/2.m4a")
+
+        val result = repo().refresh()
+
+        assertEquals(1, result.newEpisodes)
+        assertEquals(1, result.enqueued)
+        assertEquals(1, result.deleted)
+    }
+
     /**
+     * Given 共有フォルダの長い走査の途中で、ある回を聴き始めた、When その回の番組が取り込まれる、Then その回は削除されない。
+     *
      * 再生中の回は、走査の開始時の値でなく、番組ごとの削除の前に読み直す（長い走査の途中で再生を始めた回を消さない）。
      * 同期の対象でない番組の手元のファイルは、固定していなければ削除の対象になる。
      */

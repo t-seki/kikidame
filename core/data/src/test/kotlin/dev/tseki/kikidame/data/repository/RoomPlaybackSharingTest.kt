@@ -3,6 +3,7 @@ package dev.tseki.kikidame.data.repository
 import dev.tseki.kikidame.domain.SnapshotScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tseki.kikidame.data.db.PlaybackStateEntity
+import dev.tseki.kikidame.data.jellyfin.JellyfinSource
 import dev.tseki.kikidame.data.source.DownloadStream
 import dev.tseki.kikidame.data.source.ScanListener
 import dev.tseki.kikidame.data.source.SourceGateway
@@ -24,7 +25,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.IOException
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
@@ -179,6 +182,7 @@ class RoomPlaybackSharingTest : JellyfinRefreshTestBase() {
         assertNull(shareStatus.status.first()?.currentFailure)
     }
 
+    /** Given ブックのライブラリで、ほかの端末で再生済みになった回があり、番組が「再生済みなら削除」、When 全体の同期をする、Then その同期で、その回が保持ルールの対象になる。 */
     @Test
     fun episodesPlayedElsewhereAreDeletedAfterPlayed() = runTest {
         selectBooks()
@@ -194,6 +198,44 @@ class RoomPlaybackSharingTest : JellyfinRefreshTestBase() {
         assertEquals(1, result.deleted)
         assertFalse(file.exists())
         assertNull(episode("e3").localFile)
+    }
+
+    /** Given ブックのライブラリで、ほかの端末で再生済みになった回があり、番組が「再生済みなら削除」、When 1 番組の同期をする、Then その同期で、その回が保持ルールの対象になる。 */
+    @Test
+    fun syncingOneProgramDeletesEpisodesPlayedElsewhere() = runTest {
+        selectBooks()
+        gateway.snapshot = snapshot()
+        repo.refresh()
+        library.updateSync(episode("e1").episode.programId, syncEnabled = true, RetentionRule(keepLatest = null, deleteAfterPlayed = true))
+        val file = markDoneAt(id("e3").value, File(directory.root, "e3.m4a"), pinned = false)
+
+        gateway.snapshot = snapshot(mapOf("e3" to SharedPlayState(Duration.ZERO, true, t1)))
+        val result = assertNotNull(repo.syncProgram(episode("e1").episode.programId, excluded = emptySet()))
+
+        assertEquals(true, episode("e3").playback?.played)
+        assertEquals(1, result.deleted)
+        assertFalse(file.exists())
+        assertNull(episode("e3").localFile)
+    }
+
+    /** 番組ごとの取り込みも、全走査の終わりを待たずに突き合わせる（走査の途中で取り込んだ番組を流した後に失敗させて見る）。 */
+    @Test
+    fun theProgramByProgramImportAlsoShares() = runTest {
+        selectBooks()
+        gateway.snapshot = snapshot()
+        repo.refresh()
+        val played = snapshot(mapOf("e1" to SharedPlayState(20.minutes, false, t1)))
+        val real = JellyfinSource(gateway, store)
+        val failsAfterTheFirstProgram = object : SourceGateway by real {
+            override suspend fun fetchAll(listener: ScanListener): SourceSnapshot {
+                listener.onProgramScanned(program, played.episodes)
+                throw SourceException.Unreachable(IOException("lost"))
+            }
+        }
+
+        assertFailsWith<SourceException.Unreachable> { refreshRepository(failsAfterTheFirstProgram).refresh() }
+
+        assertEquals(20.minutes, episode("e1").playback?.position)
     }
 
     @Test

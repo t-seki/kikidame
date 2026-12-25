@@ -83,7 +83,7 @@ class PlaybackSharing @Inject constructor(
     private data class Target(val credentials: ServerCredentials, val libraryId: SourceItemId)
 
     /**
-     * 同期の取り込みの後、保持ルールの同期（`SyncPlanner`）の前に呼ぶ（ほかで再生済みになった回も「再生済みなら削除」の対象にする。決定 6）。
+     * 同期で呼ぶ（呼ぶ順は [RoomLibraryRefreshRepository] の取り込みの手順にある）。
      * [episodes] のうち UserData を持つ回（[SourceEpisode.shared] が null でない。ブックのライブラリの一覧だけ）を手元と突き合わせる。
      * [excluded]（聴いている回）は読みも送りもしない（手元のまま。▶ の直前と一時停止で突き合わせる）。
      * 手元の一覧に無い取得元 ID の値は無視する。送れなかった回は未送信のまま残し、同期は止めない。
