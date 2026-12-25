@@ -127,18 +127,18 @@ KIKIDAME_JELLYFIN_URL=http://localhost:8097 ./gradlew :core:data:testDebugUnitTe
   一覧（`fetchLibrary` の各回の `shared`）のどれでも同じ値で読み戻せること、再生済みにする・未再生に戻すのも同じことを見る。音楽のライブラリの一覧は UserData を載せない（`shared` が null）ことも見る。
   書いた回は最後に位置 0・未再生に書き戻す
 - 差し替え（ADR 0011）: 音楽とブックのどちらのライブラリでも、ダウンロードの確かめ（`assertDownloads`）の中で、一覧の各回のファイルの版（`Etag`）が空でないことと、
-  `fetchFileSize`（`Range: bytes=0-0` の 206 の `Content-Range` の全長）が落とした本文の長さと同じことを見る。Jellyfin 10.10.7 と 12.0 で通した
+  `fetchFileSize`（`Range: bytes=0-0` の 206 の `Content-Range` の全長）が落とした本文の長さと同じことを見る。Jellyfin 10.10.7・10.11.11・12.0.0 で通した
 - 認証は SDK が付ける `Authorization: MediaBrowser Client="Kikidame", Version="…", DeviceId="…", Device="…"` の 1 形式だけ
   （レガシーの `X-Emby-Authorization` は送らない）
 - 実機（Android）からコンテナに繋ぐには、実機から届く HTTPS の URL が要る。アプリは `http://` の URL を受け付けない（`normalizeServerUrl` が `plain http is not supported` で弾く）ので、`adb reverse` で `http://localhost` につなぐ形は使えない。開発機のコンテナのポート（Jellyfin 12 なら `http://localhost:8098`）を、実機から届く HTTPS で公開する（リバースプロキシなど。手順は使う道具による）。アプリの接続画面では、その URL とユーザー `kikidame` / パスワード `kikidame-test` で入る。ただし「取得元を変える」は手元のデータを消すので、本番のサーバに繋いだ実機では試さない
 
-確認した Jellyfin（統合テスト 5 件、番組 2 / 各回 6）:
+統合テストを流した Jellyfin と結果（落ちたテストがあれば、結果の欄にテストの名前を書く）:
 
-| Jellyfin | 結果 |
-| --- | --- |
-| Jellyfin 10.10.7 | 通る |
-| Jellyfin 10.11.11 | 通る |
-| Jellyfin 12.0.0 | 通る |
+| Jellyfin | 結果 | 流した日付 |
+| --- | --- | --- |
+| Jellyfin 10.10.7 | 全部通った | 2026-12-25 |
+| Jellyfin 10.11.11 | 全部通った | 2026-12-25 |
+| Jellyfin 12.0.0 | 全部通った | 2026-12-25 |
 
 ### ストア用のスクリーンショットの撮り方
 
