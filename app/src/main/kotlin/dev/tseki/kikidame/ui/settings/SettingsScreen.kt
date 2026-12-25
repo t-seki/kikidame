@@ -59,6 +59,7 @@ import dev.tseki.kikidame.domain.SelectedLibrary
 import dev.tseki.kikidame.domain.Session
 import dev.tseki.kikidame.domain.SmbConnection
 import dev.tseki.kikidame.domain.SourceItemId
+import dev.tseki.kikidame.domain.UnmatchedPreview
 import dev.tseki.kikidame.domain.UnmatchedPrograms
 import dev.tseki.kikidame.ui.theme.KikidameTheme
 import androidx.compose.ui.tooling.preview.Preview
@@ -231,7 +232,7 @@ internal fun SettingsContent(
     themeMode: ThemeMode?,
     unmatched: UnmatchedPrograms,
     isSyncing: Boolean,
-    removePreview: UnmatchedPrograms?,
+    removePreview: UnmatchedPreview?,
     batteryOptimized: Boolean,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
@@ -423,7 +424,7 @@ internal fun SettingsContent(
             dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
-    removePreview?.let { preview ->
+    removePreview?.counts?.let { preview ->
         val programs = pluralStringResource(R.plurals.settings_remove_unmatched_programs, preview.programCount, preview.programCount)
         val episodes = if (preview.pinnedEpisodeCount > 0) {
             pluralStringResource(R.plurals.settings_remove_unmatched_episodes_pinned, preview.localEpisodeCount, preview.localEpisodeCount, preview.pinnedEpisodeCount)

@@ -1,6 +1,5 @@
 package dev.tseki.kikidame.ui.settings
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.tseki.kikidame.R
@@ -10,14 +9,11 @@ import dev.tseki.kikidame.domain.LocalStorageRepository
 import dev.tseki.kikidame.playback.NowPlaying
 import dev.tseki.kikidame.sync.LibraryRefresher
 import dev.tseki.kikidame.text.UiText
-import dev.tseki.kikidame.text.withErrorDetail
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -43,8 +39,8 @@ data class StorageSelection(val episodes: List<LocalEpisode>) {
 
 /**
  * 手元の回を選んで消す画面（内訳の画面の「すべての回」と、番組ごとの一覧）が共通で持つ、選択と削除。
- * 行を押すとチェックが付く・外れる。聴いている回（[NowPlaying.excludedFromSync] と同じ定義）は選べず、消す時点でももう一度除く
- * （選んだ後に再生を始めた場合に備える。取得元に見つからない番組をまとめて消す操作と同じ考え方）。同期の間（操作による同期も裏の同期も）は消せない。
+ * 行を押すとチェックが付く・外れる。聴いている回（[NowPlaying.excludedFromSync]）は選べない。削除の守り（同期の間は消せない・
+ * 消す時点の聴いている回は残す）は [BulkDeletion]。
  */
 abstract class StorageSelectionViewModel(
     private val storage: LocalStorageRepository,
@@ -58,11 +54,23 @@ abstract class StorageSelectionViewModel(
     val selected: StateFlow<Set<EpisodeId>> = selectedIds
 
     /** 聴いている回（プレイヤーに載っていて、聴き終えていない回）。行の背景を変え、チェックボックスを無効にする。 */
-    val listening: StateFlow<EpisodeId?> = nowPlaying.state.map { it?.takeIf { s -> !s.isEnded }?.episodeId }
+    val listening: StateFlow<EpisodeId?> = nowPlaying.excludedFromSyncChanges
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), nowPlaying.excludedFromSync)
 
-    val isSyncing: StateFlow<Boolean> = combine(refresher.isRefreshing, refresher.isSyncingInBackground) { a, b -> a || b }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    private val _message = MutableStateFlow<UiText?>(null)
+    val message: StateFlow<UiText?> = _message
+
+    private val deletion = BulkDeletion<StorageSelection>(
+        scope = viewModelScope,
+        refresher = refresher,
+        nowPlaying = nowPlaying,
+        message = _message,
+        syncingMessage = UiText.Res(R.string.storage_delete_disabled),
+        logTag = TAG,
+        logMessage = "delete local episodes",
+    )
+
+    val isSyncing: StateFlow<Boolean> = deletion.isSyncing
 
     /** 選んで見えている回。サブクラスの初期化の後に [visibleEpisodes] を読むので lazy。 */
     val selection: StateFlow<StorageSelection> by lazy {
@@ -72,15 +80,10 @@ abstract class StorageSelectionViewModel(
     }
 
     /** 確認のダイアログに出している選択。null なら出していない。確定ではこの回を消す。 */
-    private val _confirm = MutableStateFlow<StorageSelection?>(null)
-    val confirm: StateFlow<StorageSelection?> = _confirm
-
-    private val _message = MutableStateFlow<UiText?>(null)
-    val message: StateFlow<UiText?> = _message
+    val confirm: StateFlow<StorageSelection?> = deletion.confirm
 
     /** 消している間だけ true。番組ごとの一覧が 0 回になって戻るのを、消した後の文言（[message]）ができるまで待つのに使う。 */
-    private val _isDeleting = MutableStateFlow(false)
-    val isDeleting: StateFlow<Boolean> = _isDeleting
+    val isDeleting: StateFlow<Boolean> = deletion.isDeleting
 
     fun toggle(episodeId: EpisodeId) {
         if (episodeId == listening.value) return
@@ -98,38 +101,18 @@ abstract class StorageSelectionViewModel(
     }
 
     fun requestDelete() {
-        if (isSyncing.value) return
-        val current = selection.value
-        if (current.count > 0) _confirm.value = current
+        deletion.request { selection.value.takeIf { it.count > 0 } }
     }
 
-    fun cancelDelete() {
-        _confirm.value = null
-    }
+    fun cancelDelete() = deletion.cancel()
 
     /** 確認の後。ダイアログに出した回を消し、聴いている回は消さずに残して知らせる。同期中なら消さずに知らせる。 */
     fun confirmDelete() {
-        val chosen = _confirm.value ?: return
-        _confirm.value = null
-        if (isSyncing.value) {
-            _message.value = UiText.Res(R.string.storage_delete_disabled)
-            return
-        }
-        val ids = chosen.episodes.map { it.episodeId }
-        _isDeleting.value = true
-        viewModelScope.launch {
-            try {
-                val result = storage.deleteLocalEpisodes(ids, nowPlaying.excludedFromSync)
-                selectedIds.update { it - ids.toSet() }
-                _message.value = deletedMessage(result.deleted, result.kept)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "delete local episodes", e)
-                _message.value = UiText.Res(R.string.episode_list_msg_action_failed).withErrorDetail(e::class.simpleName)
-            } finally {
-                _isDeleting.value = false
-            }
+        deletion.confirm { chosen, except ->
+            val ids = chosen.episodes.map { it.episodeId }
+            val result = storage.deleteLocalEpisodes(ids, except)
+            selectedIds.update { it - ids.toSet() }
+            deletedMessage(result.deleted, result.kept)
         }
     }
 
