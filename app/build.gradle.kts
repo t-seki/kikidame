@@ -120,6 +120,8 @@ dependencies {
     testImplementation(libs.media3.test.utils.robolectric)
     // DownloadWorkerTest が、本物の RoomDownloadRepository を in-memory の DB に載せる（ダウンロードの通知に数える回の判定は data 層にある）
     testImplementation(libs.room.runtime)
+    // BulkDeletionTest が SettingsViewModel を組み立てるのに、data 層の SessionStore の引数の型が要る
+    testImplementation(libs.androidx.datastore.preferences)
 }
 
 // 依存ライブラリのライセンス一覧（設定 > オープンソースライセンス）。ビルド時には生成せず、
