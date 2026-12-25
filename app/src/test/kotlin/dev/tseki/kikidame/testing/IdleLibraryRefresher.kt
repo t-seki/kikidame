@@ -10,6 +10,7 @@ import dev.tseki.kikidame.domain.ScanProgress
 import dev.tseki.kikidame.domain.SessionRepository
 import dev.tseki.kikidame.download.DownloadKicker
 import dev.tseki.kikidame.playback.NowPlaying
+import dev.tseki.kikidame.sync.ExpiredSessionCleanup
 import dev.tseki.kikidame.sync.LibraryRefresher
 import dev.tseki.kikidame.sync.NetworkStatus
 import kotlinx.coroutines.CoroutineScope
@@ -31,9 +32,14 @@ fun idleLibraryRefresher(
     settings: AppSettingsRepository = FakeAppSettingsRepository(),
     nowPlaying: NowPlaying = NowPlaying(),
     repository: IdleRefreshRepository = IdleRefreshRepository(),
-): LibraryRefresher = LibraryRefresher(
-    repository, session, downloads, settings, UnmeteredNetwork, nowPlaying, DownloadKicker {}, RecordingSyncFailureNotifier(), fakeDownloadNotice(), Clock.System, scope,
-)
+): LibraryRefresher {
+    val notifier = RecordingSyncFailureNotifier()
+    val downloadNotice = fakeDownloadNotice()
+    return LibraryRefresher(
+        repository, session, downloads, settings, UnmeteredNetwork, nowPlaying, DownloadKicker {}, notifier, downloadNotice,
+        ExpiredSessionCleanup(notifier, downloadNotice, session), Clock.System, scope,
+    )
+}
 
 /** 取得元に問い合わせない [LibraryRefreshRepository]。1 番組の同期は呼ばれた番組を [syncedPrograms] に残して null を返す。 */
 class IdleRefreshRepository : LibraryRefreshRepository {

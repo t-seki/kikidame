@@ -58,7 +58,7 @@ class SyncWorkerTest {
                 override fun isMetered() = metered
             },
             NowPlaying(), {},
-            failureNotifier, downloadNotice, Clock.System, this as CoroutineScope,
+            failureNotifier, downloadNotice, ExpiredSessionCleanup(failureNotifier, downloadNotice, session), Clock.System, this as CoroutineScope,
         )
         return TestListenableWorkerBuilder<SyncWorker>(ApplicationProvider.getApplicationContext())
             .setWorkerFactory(object : WorkerFactory() {

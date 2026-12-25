@@ -36,8 +36,7 @@ fun SyncOutcome.Failure.reason(): UiText = when (this) {
 
 /**
  * 同期の失敗の通知を出す・消す口。出すかどうかの判断は [SyncWorker.shouldNotifyFailure]、消すのは全走査が成功したとき・
- * ログアウトと取得元を変える前・401 でログアウトするとき
- * （[LibraryRefresher]・`DownloadWorker`・`LibraryPickViewModel`）。テストでは偽物に差し替える。
+ * ログアウトと取得元を変える前（[LibraryRefresher.cancelAndAwait]）・401 でログアウトするとき（[ExpiredSessionCleanup]）。テストでは偽物に差し替える。
  */
 interface SyncFailureNotifier {
     /**

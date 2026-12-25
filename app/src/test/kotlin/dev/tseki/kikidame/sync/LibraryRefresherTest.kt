@@ -25,6 +25,7 @@ import dev.tseki.kikidame.testing.fakeDownloadNotice
 import dev.tseki.kikidame.domain.SyncAttempt
 import dev.tseki.kikidame.domain.SyncOutcome
 import dev.tseki.kikidame.testing.deviceFolderReady
+import dev.tseki.kikidame.testing.jellyfinReady
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -111,7 +112,10 @@ class LibraryRefresherTest {
         notifier: RecordingSyncFailureNotifier = RecordingSyncFailureNotifier(),
         clock: Clock = FixedClock(now),
         downloadNotice: DownloadNotice = fakeDownloadNotice(),
-    ) = LibraryRefresher(repo, session, downloads, settings, network, nowPlaying, kicker, notifier, downloadNotice, clock, this)
+    ) = LibraryRefresher(
+        repo, session, downloads, settings, network, nowPlaying, kicker, notifier, downloadNotice,
+        ExpiredSessionCleanup(notifier, downloadNotice, session), clock, this,
+    )
 
     private class FixedClock(var at: Instant) : Clock {
         override fun now() = at
@@ -1081,6 +1085,51 @@ class LibraryRefresherTest {
             assertNull(downloadNotifier.showing)
             assertEquals(emptyList(), noticed.episodes)
         }
+    }
+
+    /**
+     * Given 同期の失敗の通知とダウンロードの通知が出ている、When 同期で認証が切れる、
+     * Then 両方の通知と溜めた分が消え、ログアウトする。
+     */
+    @Test
+    fun unauthorizedSyncClearsBothNotificationsAndSignsOut() = runTest(StandardTestDispatcher()) {
+        val noticed = FakeDownloadNoticeRepository().apply { add(1) }
+        val downloadNotifier = RecordingDownloadNotifier()
+        val downloadNotice = fakeDownloadNotice(noticed, downloadNotifier)
+        downloadNotice.post()
+        val notifier = RecordingSyncFailureNotifier().apply { show(UiText.Res(R.string.sync_error_unreachable)) }
+        val repo = FakeRefreshRepository().apply { error = SourceException.Unauthorized() }
+        val session = FakeSessionRepository()
+
+        refresher(repo, session = session, notifier = notifier, downloadNotice = downloadNotice).refresh()
+
+        assertNull(notifier.showing)
+        assertNull(downloadNotifier.showing)
+        assertEquals(emptyList(), noticed.episodes)
+        assertTrue(session.signedOut)
+    }
+
+    /** Given 同期の途中で認証が切れる、When 後始末が走る、Then 今と同じ文言が出て、同期が止まったままにならずに終わる。 */
+    @Test
+    fun unauthorizedShowsTheMessageAndTheRunFinishes() = runTest(StandardTestDispatcher()) {
+        val repo = FakeRefreshRepository().apply { error = SourceException.Unauthorized() }
+        val session = FakeSessionRepository()
+        val refresher = refresher(repo, session = session)
+
+        refresher.messages.test {
+            val running = async { refresher.refresh() }
+            runCurrent()
+            assertTrue(running.isCompleted)
+            assertNull(running.await())
+            assertEquals(UiText.Res(R.string.sync_error_session_expired), awaitItem())
+        }
+        assertFalse(refresher.isRefreshing.value)
+
+        // 前の実行が残っていないので、次の同期を始められる
+        session.state.value = jellyfinReady()
+        repo.error = null
+        repo.result = RefreshResult(0, 0, 0, 0, now)
+        assertEquals(repo.result, refresher.refresh())
     }
 
     /** 全走査の成功や失敗では、ダウンロードの通知には触れない（落ちた回はまだ手元にある）。 */
