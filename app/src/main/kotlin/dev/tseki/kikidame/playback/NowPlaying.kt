@@ -16,6 +16,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -53,7 +54,12 @@ class NowPlaying @Inject constructor() {
      * ダウンロードの Worker も、差し替えを落とし終えた時点でこの回なら差し替えない（ADR 0011）。
      */
     val excludedFromSync: EpisodeId?
-        get() = _state.value?.takeIf { !it.isEnded }?.episodeId
+        get() = _state.value.excludedEpisodeId()
+
+    /** [excludedFromSync] の変化。画面が、聴いている回の行を選べなくするのに使う。 */
+    val excludedFromSyncChanges: Flow<EpisodeId?> = _state.map { it.excludedEpisodeId() }
+
+    private fun NowPlayingState?.excludedEpisodeId(): EpisodeId? = this?.takeIf { !it.isEnded }?.episodeId
 
     fun set(state: NowPlayingState?) {
         _state.value = state
