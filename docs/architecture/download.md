@@ -47,7 +47,7 @@
 
 ## 手元のファイルの整理
 
-- **取得元に見つからない番組をまとめて消す**: 対象は上の「手元から消せる番組」と同じ範囲で、0 番組なら操作を出さない。確認では番組の数・手元の回（`DONE` でパスがある回）の数・うち固定の数を出し、固定した回や再生途中の回も区別せずに消す（`DownloadRepository.removeUnmatchedPrograms` が番組ごとに `removeProgram` を呼ぶ）。聴いている回（`NowPlaying.excludedFromSync` と同じ定義）の番組だけは消さずに残して知らせる。同期の間（`isRefreshing` か `isSyncingInBackground`）は操作を無効にする。画面は [ui.md](../ui.md)
+- **取得元に見つからない番組をまとめて消す**: 対象は上の「手元から消せる番組」と同じ範囲で、0 番組なら操作を出さない。確認では番組の数・手元の回（`DONE` でパスがある回）の数・うち固定の数を出し、固定した回や再生途中の回も区別せずに消す（`DownloadRepository.removeUnmatchedPrograms` が番組ごとに `removeProgram` を呼ぶ）。聴いている回（`NowPlaying.excludedFromSync` と同じ定義）の番組だけは消さずに残して知らせる。同期の間（`isRefreshing` か `isSyncingInBackground`）は操作を無効にする。この守り（同期の間は断る・聴いている回は残す・確認に出した対象だけを消す）は、手元のファイルの内訳で選んだ回を消す操作と共通で、`ui/settings/BulkDeletion` に置く。画面は [ui.md](../ui.md)
 - **手元のファイルの内訳と、選んだ回を消す**: 内訳の画面（`StorageScreen`）の手元の回は `DONE` でパスのある回（`LOCAL_FILE_PRESENT`、合計の `observeUsage` と同じ定義）で、容量は各回の `sizeBytes` の合計（ストレージ上の実際のファイルサイズは測らない）。番組ごとの内訳は重ならない 3 つ（固定・固定でない再生済み・固定でない未再生。`LocalFileDao.observeProgramStorage`）で、全部の回の一覧は `observeLocalEpisodes`。番組ごとの手元の回の一覧は `StorageProgramScreen`。
   消すのは `LocalStorageRepository.deleteLocalEpisodes` で、今も手元にある回だけを 1 回ずつ `DownloadRepository.deleteLocal`（`deletionScopeFor` の規則）で消し、消す時点の聴いている回は除いて知らせる。固定は `local_files.pinned` が持つので、固定の回を消すと次の同期では非固定として扱われ、「最新 N 回」に入れば落とし直され、別の非固定の回を枠から押し出しうる（`SyncPlanner.planProgram`）。どの回が落とし直されるかは計算しない。同期の間は消すボタンを無効にする。「すべて選ぶ」と、条件でまとめて消す操作は作らない。各回一覧のシートの「ファイルを削除」（確認なし・聴いている回を除かない）は別の操作。画面は [ui.md](../ui.md)。`LocalStorageRepository` の束ね（`@Binds`）は `di/DataModule.kt` ではなく `repository/RoomLocalStorageRepository.kt` の `LocalStorageModule` に置く
 

@@ -2,14 +2,13 @@ package dev.tseki.kikidame.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import android.util.Log
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tseki.kikidame.R
 import dev.tseki.kikidame.data.repository.PlaybackSharing
 import dev.tseki.kikidame.domain.AppSettingsRepository
 import dev.tseki.kikidame.domain.PlaybackShareStatus
 import dev.tseki.kikidame.domain.DownloadRepository
-import dev.tseki.kikidame.domain.ProgramId
+import dev.tseki.kikidame.domain.UnmatchedPreview
 import dev.tseki.kikidame.domain.UnmatchedPrograms
 import dev.tseki.kikidame.playback.NowPlaying
 import dev.tseki.kikidame.domain.ThemeMode
@@ -26,7 +25,6 @@ import dev.tseki.kikidame.text.withErrorDetail
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -56,68 +54,54 @@ class SettingsViewModel @Inject constructor(
     val unmatched: StateFlow<UnmatchedPrograms> = downloads.observeUnmatchedPrograms()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UnmatchedPrograms(0, 0, 0))
 
+    private val _message = MutableStateFlow<UiText?>(null)
+    val message: StateFlow<UiText?> = _message
+
+    /** ダイアログを出した時点の対象。確定ではこの中の番組を消す（開いている間に新しく見つからなくなった番組は消さない）。 */
+    private val removal = BulkDeletion<UnmatchedPreview>(
+        scope = viewModelScope,
+        refresher = refresher,
+        nowPlaying = nowPlaying,
+        message = _message,
+        syncingMessage = UiText.Res(R.string.settings_remove_unmatched_disabled),
+        logTag = TAG,
+        logMessage = LOG_REMOVE_UNMATCHED,
+    )
+
     /** 同期の間（利用者の操作でも裏でも）は、取得元に見つからない番組を消す行を無効にする。 */
-    val isSyncing: StateFlow<Boolean> = combine(refresher.isRefreshing, refresher.isSyncingInBackground) { a, b -> a || b }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val isSyncing: StateFlow<Boolean> = removal.isSyncing
 
-    /** 確認のダイアログに出す件数（聴いている回の番組を除いたもの）。null なら出していない。 */
-    private val _removePreview = MutableStateFlow<UnmatchedPrograms?>(null)
-    val removePreview: StateFlow<UnmatchedPrograms?> = _removePreview
-
-    /** ダイアログを出した時点の対象の番組。確定ではこの中から消す（開いている間に新しく見つからなくなった番組は消さない）。 */
-    private var pendingIds: List<ProgramId> = emptyList()
+    /** 確認のダイアログに出す対象（件数は聴いている回の番組を除いたもの）。null なら出していない。 */
+    val removePreview: StateFlow<UnmatchedPreview?> = removal.confirm
 
     /**
      * 行を押したとき。聴いている回の番組を除いて数え、消すものがあれば確認を出す。除くと 0 番組なら（対象が聴いている番組だけ）
      * 確認は出さず、残したことだけ知らせる。
      */
     fun requestRemoveUnmatched() {
-        if (isSyncing.value) return
-        launchAction {
+        removal.requestAsync {
             val preview = downloads.unmatchedPrograms(nowPlaying.excludedFromSync)
             if (preview.counts.programCount > 0) {
-                pendingIds = preview.programIds
-                _removePreview.value = preview.counts
+                preview
             } else {
                 val kept = downloads.unmatchedPrograms(null).counts.programCount
                 if (kept > 0) _message.value = keptMessage(kept)
+                null
             }
         }
     }
 
-    fun cancelRemoveUnmatched() {
-        _removePreview.value = null
-        pendingIds = emptyList()
-    }
+    fun cancelRemoveUnmatched() = removal.cancel()
 
     /** 確認の後。ダイアログに出した番組だけを消し、聴いている回の番組は消さずに残して知らせる。同期中なら消さずに知らせる。 */
     fun confirmRemoveUnmatched() {
-        val ids = pendingIds
-        cancelRemoveUnmatched()
-        if (isSyncing.value) {
-            _message.value = UiText.Res(R.string.settings_remove_unmatched_disabled)
-            return
-        }
-        launchAction {
-            val result = downloads.removeUnmatchedPrograms(ids, nowPlaying.excludedFromSync)
-            if (result.kept > 0) _message.value = keptMessage(result.kept)
+        removal.confirm { preview, except ->
+            val result = downloads.removeUnmatchedPrograms(preview.programIds, except)
+            if (result.kept > 0) keptMessage(result.kept) else null
         }
     }
 
     private fun keptMessage(kept: Int) = UiText.Plural(R.plurals.settings_remove_unmatched_kept, kept)
-
-    private fun launchAction(block: suspend () -> Unit) {
-        viewModelScope.launch {
-            try {
-                block()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "remove unmatched programs", e)
-                _message.value = UiText.Res(R.string.episode_list_msg_action_failed).withErrorDetail(e::class.simpleName)
-            }
-        }
-    }
 
     val wifiOnly: StateFlow<Boolean> = settings.wifiOnly
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
@@ -153,9 +137,6 @@ class SettingsViewModel @Inject constructor(
     val session: StateFlow<SessionState?> = sessionRepository.state
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private val _message = MutableStateFlow<UiText?>(null)
-    val message: StateFlow<UiText?> = _message
-
     /** 認証情報だけ消す。手元の番組・各回・再生位置は残る。 */
     fun signOut() {
         viewModelScope.launch {
@@ -179,5 +160,6 @@ class SettingsViewModel @Inject constructor(
 
     private companion object {
         const val TAG = "SettingsViewModel"
+        const val LOG_REMOVE_UNMATCHED = "remove unmatched programs"
     }
 }
