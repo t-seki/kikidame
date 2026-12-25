@@ -18,7 +18,7 @@ Screenshots: continue, episodes, player, sync settings (English UI).
 
 Requires Android 12 or later. On Google Play, Kikidame is in a closed test and looking for testers ([how to join](#join-the-closed-test-on-google-play)).
 
-You can install Kikidame from Google Play.
+For now, only people who have joined the closed test can install Kikidame from Google Play.
 
 ### Join the closed test on Google Play
 
@@ -63,7 +63,7 @@ To record radio programs (Japan's radiko) in this layout and with these tags, us
 - **Program list** — search by program or publisher name, and filter by publisher. Programs you mark with ☆ (**Starred**) get their own tab. A program that is no longer on the source is marked "Not found in the source"
 - **Sync** — per program, choose whether to sync it and its retention rules ("Keep latest N", "Delete after played"). Sync runs every 3 hours (optionally on Wi-Fi only), downloads what is missing and removes what is no longer needed. If a file on the source is rewritten (for example when chapters are added), sync replaces the copy on the device and keeps the playback position. When episodes are downloaded while the app is not open, a silent notification tells you
 - **Episode list** — download, pin and mark played. **Pinned** episodes (downloaded by hand, or pinned with "Pin" in the episode sheet) are never removed by the retention rules
-- **Offline first** — playback always uses the files on the device. The retention rules delete episodes only at sync, and only after the source's full listing was read; nothing is deleted the moment you mark an episode played. When the source cannot be reached, sync downloads and deletes nothing, and playback goes on
+- **Offline first** — playback always uses the files on the device. The retention rules delete episodes only at sync, and only after the full listing was read: the source's listing for a full sync, or that program's listing when you sync a single program. Nothing is deleted the moment you mark an episode played. When the source cannot be reached, sync downloads and deletes nothing, and playback goes on
 - **Player** — background playback with notification and lock-screen controls, skip 10 seconds, speed 1.0x to 2.0x, sleep timer, chapters, and resume where you left off. Near the end (the last 2 minutes) an episode is marked **Played**, and playback moves on to the next episode of the same program. Kikidame does not start playing when a Bluetooth device connects; the Kikidame card in the lock-screen media controls resumes the last episode, even after the app was closed
 - **Android Auto** — browse Continue / Starred / Programs on the car screen and play the episodes on the device
 - English and Japanese UI (per-app language on Android 13 and later), and three themes
@@ -83,7 +83,7 @@ Changing the source in Settings deletes the programs, episodes, playback positio
 - Multiple servers, users, or libraries at once
 - Server administration
 - Audiobooks (you listen from the oldest chapter, so "Keep latest N" does not fit)
-- Paid features or in-app purchases on Google Play (free distribution there is a goal)
+- Paid features or in-app purchases on Google Play
 
 The full list is in [docs/architecture.md](./docs/architecture.md).
 
