@@ -1,5 +1,7 @@
 package dev.tseki.kikidame.data.sharedfolder
 
+import kotlin.test.assertNotNull
+import dev.tseki.kikidame.domain.SnapshotScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tseki.kikidame.data.repository.RefreshTestBase
 import dev.tseki.kikidame.domain.SourceException
@@ -93,10 +95,9 @@ class SharedFolderSourceTest : RefreshTestBase() {
         assertEquals(listOf(SourceItemId("TBSラジオ/番組")), snapshot.programs.map { it.sourceId })
         assertEquals(listOf("TBSラジオ/番組/2026-09-18.m4a"), snapshot.episodes.map { it.id() })
         // 1 番組の取得も同じ規則（fetchAll と食い違わない）
-        assertEquals(listOf("TBSラジオ/番組/2026-09-18.m4a"), source.fetchProgramEpisodes(SourceItemId("TBSラジオ/番組")).map { it.id() })
+        assertEquals(listOf("TBSラジオ/番組/2026-09-18.m4a"), source.fetchProgramSnapshot(SourceItemId("TBSラジオ/番組"), emptySet())?.episodes?.map { it.id() })
         for (id in listOf("TBSラジオ/@eaDir", "TBSラジオ/#recycle", "TBSラジオ/.hidden", "@Recycle/番組", ".@__thumb/番組", "#snapshot/番組")) {
-            assertNull(source.fetchProgram(SourceItemId(id)), id)
-            assertEquals(emptyList(), source.fetchProgramEpisodes(SourceItemId(id)), id)
+            assertNull(source.fetchProgramSnapshot(SourceItemId(id), emptySet()), id)
         }
     }
 
@@ -105,11 +106,11 @@ class SharedFolderSourceTest : RefreshTestBase() {
         folder.put("TBSラジオ/A/1.m4a")
         folder.put("TBSラジオ/B/2.m4a")
 
-        val program = source.fetchProgram(SourceItemId("TBSラジオ/A"))
-        val episodes = source.fetchProgramEpisodes(SourceItemId("TBSラジオ/A"))
+        val snapshot = assertNotNull(source.fetchProgramSnapshot(SourceItemId("TBSラジオ/A"), emptySet()))
 
-        assertEquals(SourceProgram(SourceItemId("TBSラジオ/A"), "A", "TBSラジオ"), program)
-        assertEquals(listOf("TBSラジオ/A/1.m4a"), episodes.map { it.id() })
+        assertEquals(listOf(SourceProgram(SourceItemId("TBSラジオ/A"), "A", "TBSラジオ")), snapshot.programs)
+        assertEquals(listOf("TBSラジオ/A/1.m4a"), snapshot.episodes.map { it.id() })
+        assertEquals(SnapshotScope.Program(SourceItemId("TBSラジオ/A")), snapshot.scope)
     }
 
     @Test
@@ -172,7 +173,7 @@ class SharedFolderSourceTest : RefreshTestBase() {
         assertEquals(emptyList(), tags.calls)
         assertEquals("タグの題", e.title)
         assertEquals(30.minutes, e.runtime)
-        assertEquals("タグの題", source.fetchProgramEpisodes(SourceItemId("P/番組")).single().title)
+        assertEquals("タグの題", source.fetchProgramSnapshot(SourceItemId("P/番組"), emptySet())?.episodes?.single()?.title)
         assertEquals(emptyList(), tags.calls, "the program fetch does not read tags either")
     }
 
@@ -230,8 +231,7 @@ class SharedFolderSourceTest : RefreshTestBase() {
         folder.failing = true
 
         assertFailsWith<SourceException.Unreachable> { source.fetchAll() }
-        assertFailsWith<SourceException.Unreachable> { source.fetchProgram(SourceItemId("P/番組")) }
-        assertFailsWith<SourceException.Unreachable> { source.fetchProgramEpisodes(SourceItemId("P/番組")) }
+        assertFailsWith<SourceException.Unreachable> { source.fetchProgramSnapshot(SourceItemId("P/番組"), emptySet()) }
     }
 
     @Test
@@ -262,13 +262,13 @@ class SharedFolderSourceTest : RefreshTestBase() {
         assertFailsWith<SourceException.Unreachable> { empty.fetchAll() }
     }
 
+    /** Given 共有フォルダに番組のフォルダが無い、When 1 番組の同期の入力を取る、Then null（消失）が返る。 */
     @Test
     fun aMissingProgramFolderIsGone() = runTest {
         folder.put("P/番組/a.m4a")
 
-        assertNull(source.fetchProgram(SourceItemId("P/無い番組")))
-        assertNull(source.fetchProgram(SourceItemId("P/番組/a.m4a")), "not a <publisher>/<program> id")
-        assertEquals(emptyList(), source.fetchProgramEpisodes(SourceItemId("P/無い番組")))
+        assertNull(source.fetchProgramSnapshot(SourceItemId("P/無い番組"), emptySet()))
+        assertNull(source.fetchProgramSnapshot(SourceItemId("P/番組/a.m4a"), emptySet()), "not a <publisher>/<program> id")
     }
 
     @Test

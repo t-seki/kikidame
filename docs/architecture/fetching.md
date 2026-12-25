@@ -5,7 +5,7 @@
 
 ## 取得元の境界とセッション
 
-- 同期とダウンロードは、取得元の境界 `SourceGateway`（`fetchAll` / `fetchProgram` / `fetchProgramEpisodes` / `fetchProgramSnapshot` / `fetchProgramImage` / `fetchFileSize` / `openDownload`、`:core:data` の `data.source`）だけを通す（ADR 0007）。実装は Jellyfin の `JellyfinSource` と共有フォルダの `SharedFolderSource`。入口は `SessionSourceGateway`（`SourceGateway` の bind）で、今の接続の種類で振り分ける
+- 同期とダウンロードは、取得元の境界 `SourceGateway`（`fetchAll` / `fetchProgramSnapshot` / `fetchProgramImage` / `fetchFileSize` / `openDownload`、`:core:data` の `data.source`）だけを通す（ADR 0007）。実装は Jellyfin の `JellyfinSource` と共有フォルダの `SharedFolderSource`。入口は `SessionSourceGateway`（`SourceGateway` の bind）で、今の接続の種類で振り分ける
 - `:core:domain` に取得元のスナップショット型（`SourceProgram` / `SourceEpisode` / `SourceSnapshot`）と突合の純粋関数 `LibraryMatching.match` を置く。`:core:data` に `JellyfinGateway`（`signIn` / `listLibraries` / `fetchLibrary` ほか）と jellyfin-sdk-kotlin 実装、`SessionStore` を置く。Repository が突合結果を 1 トランザクションで Room に適用する。テストはフェイクのゲートウェイで行う
 - `SessionState` は `SignedOut`（直前の取得元の入力補助として `lastServerUrl`・`lastUserName`・`lastSmb`・`lastDeviceFolder` を持つ）／`NeedsLibrary`（Jellyfin だけ）／`Ready`。`Ready` は `source: ConnectedSource`（`Jellyfin(session, library)`・`Smb(connection)`・`Device(folder)`）と `lastFetchedAt`・`lastAttemptedAt` を持つ
 - DataStore（`SessionStore`）は、`smb_host` があれば SMB、`device_tree_uri` があれば端末のフォルダ、どちらも無ければ Jellyfin とみなす。SMB は `smb_host`・`smb_share`・`smb_path`・`smb_user`・`smb_password`（暗号化）・`smb_guest`、端末のフォルダは `device_tree_uri`・`device_name`・`device_signed_out` のキーで持つ
@@ -54,7 +54,7 @@
 - ライブラリ一覧: `/UserViews`。`CollectionType = music` と `books` のものだけ選択できる
 - ブックのライブラリ: `/Items?ParentId={libraryId}&IncludeItemTypes=Folder&Recursive=true&Fields=ParentId` で番組のフォルダを、
   `/Items?ParentId={libraryId}&IncludeItemTypes=AudioBook&Recursive=true&Fields=DateCreated,ParentId,Path,Etag,DateLastSaved&SortBy=DateCreated&SortOrder=Descending`（500 件ずつ）で各回を取り、タグでまとめる（`Etag` はファイルの版。ADR 0011。`DateLastSaved` は、取り方で `Etag` をそろえるために頼む。ADR 0016）。
-  `albums=` の絞り込みは使わない（Jellyfin 10.10.7 では効き、Jellyfin 12.0 では 0 件、Jellyfin 10.11.11 では全件が返った）。番組の一覧・全走査・番組の存在確認（`fetchProgram`）・1 番組の各回（`fetchProgramEpisodes`）は、ライブラリ全体を取ってまとめた中から選ぶ。
+  `albums=` の絞り込みは使わない（Jellyfin 10.10.7 では効き、Jellyfin 12.0 では 0 件、Jellyfin 10.11.11 では全件が返った）。番組の一覧と全走査は、ライブラリ全体を取ってまとめる。
   1 番組の同期（`fetchProgramSnapshot`）は、ライブラリ全体を取らずに、既知の各回の親フォルダの直下だけを取る（ADR 0016）: 手元が渡す既知の各回（新しい順）の先頭の 3 本を `/Items?Ids=…&IncludeItemTypes=AudioBook&Fields=ParentId` で引いて親を得て、
   `/Items?ParentId={親}&Recursive=false&IncludeItemTypes=AudioBook&Fields=DateCreated,ParentId,Path,Etag,DateLastSaved&UserId=…&EnableUserData=true&SortBy=DateCreated&SortOrder=Descending` で直下の各回を取り（最初の頁の `TotalRecordCount` から残りの頁の `StartIndex` を決め、4 頁まで並べて投げる）、Album と AlbumArtist のタグでその番組に選び直し、その応答から各回（版・UserData）を作る（各回が 1 本だけの番組も同じ手順）。
   `Fields` に `DateLastSaved` を入れるので、Jellyfin 10.10.7 でも親の直下の取得がライブラリ全体の取得と同じ `Etag` を返す（入れないと親の直下だけ違った）。`Ids=` での引き直しはしない。
@@ -108,7 +108,7 @@
   一覧の大きさと更新日時（ms）から画像の版（`SourceImage.version`、`<大きさ>:<更新日時の ms>`）を作って `SourceProgram.image` に載せ、中身は `SharedFolderSource.fetchProgramImage` で全部読む（10 MiB（`MAX_PROGRAM_IMAGE_BYTES`）より大きいものは読まずに画像なし（null）として返す。上限の値に根拠は無い。「番組の画像」節）
 - 名前が `.`・`@`・`#` で始まるフォルダとファイルは、どの段（配信元・番組・各回）でも無視する。
   NAS や OS が作るもの（例: `@eaDir`・`#recycle`・`._<名前>.m4a`・`.DS_Store`。どれが作られるかは確かめていない）を拾わないため。決まった名前だけを除く一覧方式は、NAS の種類ごとに漏れが出るので採らない。
-  1 番組の取得（`fetchProgram`・`fetchProgramEpisodes`）も同じ規則で、そういう名前の番組は無いものとして扱う
+  1 番組の取得（`fetchProgramSnapshot`）も同じ規則で、そういう名前の番組は無いものとして扱う
 - 取得元 ID は相対パス。番組は `<配信元>/<番組>`、各回は `<配信元>/<番組>/<ファイル名>`。ファイル名を変えると未結合になり、
   今の突合（同じ番組内のタイトル → 公開日と尺）で結び直す。手元のコピーのパス（`local_files.path`）はキューに入れたときに決めたものを使い続けるので、
   結び直してタイトルが変わってもコピーは旧タイトルの名前のまま見つかる（`SharedFolderSourceTest` で確かめている）。番組のフォルダ名を変えると消失になる

@@ -119,10 +119,10 @@ KIKIDAME_JELLYFIN_URL=http://localhost:8097 ./gradlew :core:data:testDebugUnitTe
   Jellyfin に載せるほか、そのまま端末のフォルダの取得元にもできる
 - 統合テストは `KIKIDAME_JELLYFIN_URL` が無ければ `Assume` でスキップするので、CI と普段の `./gradlew test` には出てこない。
   付いているときはキャッシュを使わず毎回走る（`core/data/build.gradle.kts`）
-- `JellyfinGateway` の全メソッド（ログイン・ライブラリ一覧・番組と各回の取得・1 番組の各回・番組の存在確認・ダウンロードと `Range`・
+- `JellyfinGateway` の全メソッド（ログイン・ライブラリ一覧・番組と各回の取得・1 番組の同期の入力（番組が無ければ null）・ダウンロードと `Range`・
   認証切れ・到達不能）を 1 回ずつ呼ぶ。`fetchProgramImage` も呼び、番組 A は `ImageTags.Primary` と JPEG の中身、番組 B は画像なし（null）を見る。新しい Jellyfin が出たら `resolve()` にタグを足して同じテストを当てる
-- ブックのライブラリ（`radio-book`）でも、一覧（AudioBook が `Album`・`AlbumArtist` のタグで 4 番組・8 本にまとまること）・1 番組の各回・番組の存在確認・
-  番組の画像（番組 A は番組のフォルダの画像、各回が 1 本だけの番組 D は回の画像で配信元のフォルダの画像と違うこと、番組 B と番組 C は画像なし。一覧・`fetchProgram`・1 番組の同期の `fetchProgramSnapshot` のどれでも同じ）・ダウンロードと `Range` を呼ぶ
+- ブックのライブラリ（`radio-book`）でも、一覧（AudioBook が `Album`・`AlbumArtist` のタグで 4 番組・8 本にまとまること）・1 番組の同期の入力（番組と各回。既知の各回を渡しているのに全件の一覧に番組が無ければ `SourceException.Failed`）・
+  番組の画像（番組 A は番組のフォルダの画像、各回が 1 本だけの番組 D は回の画像で配信元のフォルダの画像と違うこと、番組 B と番組 C は画像なし。一覧と 1 番組の同期の `fetchProgramSnapshot` のどちらでも同じ）・ダウンロードと `Range` を呼ぶ
 - ブックの各回の UserData（再生の共有）: `writePlayState` で位置（尺の中の 7 秒）・再生済み・`LastPlayedDate` を書き、書き込みの応答・`fetchPlayState`（時間の上限なしと上限つき）・
   一覧（`fetchLibrary` の各回の `shared`）のどれでも同じ値で読み戻せること、再生済みにする・未再生に戻すのも同じことを見る。音楽のライブラリの一覧は UserData を載せない（`shared` が null）ことも見る。
   書いた回は最後に位置 0・未再生に書き戻す

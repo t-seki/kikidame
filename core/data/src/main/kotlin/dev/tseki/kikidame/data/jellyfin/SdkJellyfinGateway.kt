@@ -147,56 +147,15 @@ class SdkJellyfinGateway @Inject constructor(
     }
 
     /**
-     * ブックのライブラリでは、`albums=` の絞り込みが AudioBook に効かない Jellyfin がある（Jellyfin 10.11.11 では全件が返った）ので、
-     * ライブラリ全体を取ってタグでまとめた中から選ぶ（ADR 0010 の決定 2）。
-     */
-    override suspend fun fetchProgramEpisodes(
-        credentials: ServerCredentials,
-        library: SelectedLibrary,
-        programSourceId: SourceItemId,
-    ): List<SourceEpisode> = call {
-        val api = api(credentials.serverUrl, credentials.accessToken)
-        when (library.kind) {
-            LibraryKind.MUSIC -> {
-                // ブックのライブラリの番組 ID（UUID でない）を音楽のライブラリで引いたときは、その番組は無い
-                val album = programSourceId.toUuidOrNull() ?: return@call emptyList()
-                fetchAudio(api, album).filter { it.programSourceId == programSourceId }
-            }
-            LibraryKind.BOOKS -> fetchBooks(api, credentials, library).episodes.filter { it.programSourceId == programSourceId }
-        }
-    }
-
-    /**
-     * 音楽のライブラリでは `getItem` ではなく `getItems(ids=…)` で引く。`getItem` は項目の全フィールド（`MediaSources` 含む）を返すので、
-     * 番組 ID が各回（Audio）を指していたとき、`MediaStream.IsOriginal` を返さない Jellyfin ではその欠落でデコードに失敗する。
-     * `getItems` は [fetchAudio] と同じ基本フィールドだけを返し、無い ID・番組でない ID は空の一覧になる。
-     * ブックのライブラリでは番組のアイテムが無いので、ライブラリ全体を取ってタグでまとめた中から選ぶ。
-     */
-    override suspend fun fetchProgram(credentials: ServerCredentials, library: SelectedLibrary, programSourceId: SourceItemId): SourceProgram? = call {
-        val api = api(credentials.serverUrl, credentials.accessToken)
-        when (library.kind) {
-            LibraryKind.MUSIC -> {
-                val album = programSourceId.toUuidOrNull() ?: return@call null
-                val result by api.libraryApi.getItems(
-                    GetItemsRequest(
-                        ids = listOf(album),
-                        includeItemTypes = listOf(BaseItemKind.MUSIC_ALBUM),
-                    ),
-                )
-                result.items.firstOrNull { it.type == BaseItemKind.MUSIC_ALBUM }?.toSourceProgram()
-            }
-            LibraryKind.BOOKS -> fetchBooks(api, credentials, library).programs.firstOrNull { it.sourceId == programSourceId }
-        }
-    }
-
-    /**
+     * 音楽のライブラリは、番組の存在を確かめてから、番組の下の各回だけを取る（[fetchMusicProgram]）。
+     *
      * ブックのライブラリは、既知の各回の親の直下だけを取る（[fetchBookProgramNarrowed]、ADR 0016）。安全網に当たれば [fetchBooks]（ライブラリ全体）を
-     * 1 回だけ回し、その結果から番組と各回を選ぶ（[fetchProgram] と [fetchProgramEpisodes] を続けると 2 回回る）。
-     * 音楽のライブラリは既定どおり（番組の存在確認の後に、番組の下だけを検索）。
+     * 1 回だけ回し、その結果から番組と各回を選ぶ。`albums=` の絞り込みが AudioBook に効かない Jellyfin がある（Jellyfin 10.11.11 では全件が返った）ので、
+     * 絞り込みには使わず、タグでまとめた中から選ぶ（ADR 0010 の決定 2）。
      */
     override suspend fun fetchProgramSnapshot(credentials: ServerCredentials, library: SelectedLibrary, programSourceId: SourceItemId, knownEpisodeIds: Set<SourceItemId>): SourceSnapshot? =
         when (library.kind) {
-            LibraryKind.MUSIC -> super.fetchProgramSnapshot(credentials, library, programSourceId, knownEpisodeIds)
+            LibraryKind.MUSIC -> call { fetchMusicProgram(api(credentials.serverUrl, credentials.accessToken), programSourceId) }
             LibraryKind.BOOKS -> call {
                 val api = api(credentials.serverUrl, credentials.accessToken)
                 val timings = ProgramSyncTimings.current()
@@ -212,6 +171,29 @@ class SdkJellyfinGateway @Inject constructor(
                 }
             }
         }
+
+    /**
+     * 番組が無ければ null（消失）。`ParentId` での各回の取得は番組が無くても空の一覧を返すので、先に番組の存在を確かめる。
+     * 存在の確認は `getItem` ではなく `getItems(ids=…)` で引く。`getItem` は項目の全フィールド（`MediaSources` 含む）を返すので、
+     * 番組 ID が各回（Audio）を指していたとき、`MediaStream.IsOriginal` を返さない Jellyfin ではその欠落でデコードに失敗する。
+     * `getItems` は [fetchAudio] と同じ基本フィールドだけを返し、無い ID・番組でない ID は空の一覧になる。
+     */
+    private suspend fun fetchMusicProgram(api: ApiClient, programSourceId: SourceItemId): SourceSnapshot? {
+        // ブックのライブラリの番組 ID（UUID でない）を音楽のライブラリで引いたときは、その番組は無い
+        val album = programSourceId.toUuidOrNull() ?: return null
+        val result by api.libraryApi.getItems(
+            GetItemsRequest(
+                ids = listOf(album),
+                includeItemTypes = listOf(BaseItemKind.MUSIC_ALBUM),
+            ),
+        )
+        val program = result.items.firstOrNull { it.type == BaseItemKind.MUSIC_ALBUM }?.toSourceProgram() ?: return null
+        return SourceSnapshot(
+            programs = listOf(program),
+            episodes = fetchAudio(api, album).filter { it.programSourceId == programSourceId },
+            scope = SnapshotScope.Program(programSourceId),
+        )
+    }
 
     /**
      * ライブラリ全体（[fetchBooks]）から 1 番組を選ぶ。番組が無ければ、既知の各回が無いときだけ null（消失）。既知の各回を渡しているのに
