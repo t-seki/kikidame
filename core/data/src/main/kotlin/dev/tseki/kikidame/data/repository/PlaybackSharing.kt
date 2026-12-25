@@ -37,6 +37,7 @@ import dev.tseki.kikidame.domain.Ticks
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
@@ -130,10 +131,10 @@ class PlaybackSharing @Inject constructor(
      * （v10 に上げた直後や結び直しの直後で、ほかで聴き進めた回など）、新しい方を採る。取得元の方が新しければ送らずに手元に入れる。
      * 読めなかった回は未送信のまま残す（次の機会か同期で送る。再生は止めない、決定 8）。
      * 送信は同期の突き合わせの送信とも直列にする（[sendLock]。後から届いた古い送信で取得元が古い値に戻らないように）。
-     * 行は送る直前に読み直す（[rows] は見張りの時点のもので、古いことがある）。
+     * 行は送る直前に読み直す（[pending] は見張りの時点のもので、古いことがある）。
      */
-    suspend fun sendPending(rows: List<SharedPlaybackRow>, except: Set<EpisodeId>): Boolean {
-        val ids = rows.filter { EpisodeId(it.episodeId) !in except && it.state?.sharePending == true }.map { it.episodeId }
+    suspend fun sendPending(pending: List<PendingPlayback>, except: Set<EpisodeId>): Boolean {
+        val ids = pending.filter { it.episodeId !in except }.map { it.episodeId.value }
         if (ids.isEmpty()) return false
         val target = target() ?: return false
         val failure = sendLock.withLock {
@@ -174,7 +175,9 @@ class PlaybackSharing @Inject constructor(
     }
 
     /** 未送信の回。再生の状態が書かれるたびに流れる（送り手が見張る）。 */
-    fun observePending(): Flow<List<SharedPlaybackRow>> = dao.observePending()
+    fun observePending(): Flow<List<PendingPlayback>> = dao.observePending().map { rows ->
+        rows.map { PendingPlayback(EpisodeId(it.episodeId), it.state?.updatedAt) }
+    }
 
     /**
      * ▶ の直前に、取得元の値を 1 回だけ読む（決定 5。一時停止からの再開を含む）。[PlaybackSharingRules.READ_BEFORE_PLAY_TIMEOUT] で打ち切り、
@@ -278,6 +281,12 @@ class PlaybackSharing @Inject constructor(
         const val TAG = "PlaybackSharing"
     }
 }
+
+/**
+ * 未送信の回。等しければ同じ状態とみなし、送り手は送り直さない。
+ * 何が変わったら別の状態とみなすか（手元の状態の更新時刻 [updatedAt]）は、データ側だけが知る。
+ */
+data class PendingPlayback(val episodeId: EpisodeId, private val updatedAt: Instant?)
 
 /** [SharedPlaybackRow] を衝突の規則の入力にする。 */
 internal fun SharedPlaybackRow.toRecord(): SharedPlaybackRecord = SharedPlaybackRecord(
