@@ -4,6 +4,7 @@ import dev.tseki.kikidame.data.source.DownloadStream
 import dev.tseki.kikidame.data.source.ScanListener
 import dev.tseki.kikidame.data.source.SourceGateway
 import dev.tseki.kikidame.domain.PublishedAt
+import dev.tseki.kikidame.domain.SnapshotScope
 import dev.tseki.kikidame.domain.SourceException
 import dev.tseki.kikidame.domain.SourceEpisode
 import dev.tseki.kikidame.domain.SourceImage
@@ -35,7 +36,7 @@ import kotlin.time.Instant
  *   番組の画像（CONTEXT.md）として読む（ADR 0009）。一覧の大きさと更新日時を [SourceProgram.image] の版にし、
  *   中身は [fetchProgramImage] で読む。`folder.png` など、ほかの画像は読まない
  * - 名前が `.`・`@`・`#` で始まるフォルダとファイル（NAS や OS が作るもの）は、どの段でも無視する（[isIgnoredName]）。
- *   [fetchProgram]・[fetchProgramEpisodes] も同じ規則で、そういう名前の番組は無いものとして扱う
+ *   [fetchProgram]・[fetchProgramEpisodes]・[fetchProgramSnapshot] も同じ規則で、そういう名前の番組は無いものとして扱う
  * - 取得元 ID は相対パス。番組は `<配信元>/<番組>`、各回は `<配信元>/<番組>/<ファイル名>`
  * - 各回のファイルの版（[SourceEpisode.version]、ADR 0011）は大きさと更新日時（ms）の組（[fileVersion]）。どちらかが変われば**差し替え**る
  * - 回の情報はタグから読む。取得元 ID・サイズ・更新日時がどれも前の走査（[ScannedFiles]）と同じ回は、
@@ -44,7 +45,7 @@ import kotlin.time.Instant
  *   取り込み済みの回は DB に大きさと更新日時を持つので、途中で止まっても次の走査は
  *   その回のタグを読まない。木の操作が失敗したら接続を張り直してやり直し、続けて 3 回失敗したら到達不能
  * - 木の操作が例外を投げたら（全走査ではやり直しても失敗したら）[SourceException.Unreachable]（今の Jellyfin と同じく到達不能、判断保留）。
- *   番組のフォルダが無ければ [fetchProgram] が null（消失）
+ *   番組のフォルダが無ければ [fetchProgram]・[fetchProgramSnapshot] が null（消失）
  *
  * 接続の情報は [tree] の側で持つ。取得元の種類による切り替えは `SessionSourceGateway` が行う。
  */
@@ -161,15 +162,32 @@ class SharedFolderSource(
         }
     }
 
-    /** 番組のフォルダが無ければ null（消失）。取得元 ID が `<配信元>/<番組>` の形でない（無視する名前を含む）ときも null。 */
-    override suspend fun fetchProgram(programId: SourceItemId): SourceProgram? {
+    /**
+     * 1 番組の同期の入力。番組のフォルダを 1 回だけ一覧し、番組の有無・番組の画像の版・各回を同じ一覧から作る。
+     * フォルダが無ければ null（消失）。取得元 ID が番組の形でないときも null。
+     */
+    override suspend fun fetchProgramSnapshot(programId: SourceItemId, knownEpisodeIds: Set<SourceItemId>): SourceSnapshot? {
         val (publisher, program) = programSegments(programId) ?: return null
-        return onTree {
+        val previous = scanned.load()
+        return onTree { checkActive ->
             tree.list(programId.value)?.let {
-                SourceProgram(sourceId = programId, name = program, publisherName = publisher, image = it.programImage())
+                SourceSnapshot(
+                    listOf(programOf(programId, publisher, program, it)),
+                    episodesIn(programId, it, previous, checkActive),
+                    SnapshotScope.Program(programId),
+                )
             }
         }
     }
+
+    /** 番組のフォルダが無ければ null（消失）。取得元 ID が `<配信元>/<番組>` の形でない（無視する名前を含む）ときも null。 */
+    override suspend fun fetchProgram(programId: SourceItemId): SourceProgram? {
+        val (publisher, program) = programSegments(programId) ?: return null
+        return onTree { tree.list(programId.value)?.let { programOf(programId, publisher, program, it) } }
+    }
+
+    private fun programOf(programId: SourceItemId, publisher: String, program: String, entries: List<FolderEntry>) =
+        SourceProgram(sourceId = programId, name = program, publisherName = publisher, image = entries.programImage())
 
     /**
      * 番組のフォルダの [PROGRAM_IMAGE_NAME] を全部読む（ADR 0009）。無ければ null。取得元 ID が番組の形でなければ null。
@@ -294,7 +312,7 @@ class SharedFolderSource(
 
     /**
      * 木の操作の失敗を到達不能に正規化する。木の操作は blocking でコルーチンの取り消しに気づかないので、
-     * [block] には取り消されていれば [CancellationException] を投げる関数を渡す。1 番組の取得（[fetchProgramEpisodes]）はファイルごとにこれを呼び、
+     * [block] には取り消されていれば [CancellationException] を投げる関数を渡す。1 番組の取得（[fetchProgramEpisodes]・[fetchProgramSnapshot]）はファイルごとにこれを呼び、
      * 取り消されたら残りを読まない。全走査（[fetchAll]）はこれを通らず、[Retry] でやり直し、ファイルごと・フォルダごとに取り消しを見る。
      */
     private suspend fun <T> onTree(block: (checkActive: () -> Unit) -> T): T = withContext(io) {
