@@ -150,7 +150,7 @@
 番組の画像（`CONTEXT.md`）を同期で取得元から取り、アプリの領域にファイルで持つ（ADR 0009）。表示は手元のファイルだけを読む。
 
 - **口の形**: `SourceProgram.image`（`SourceImage(version)`。取得元に画像が無ければ null）に画像の版だけを載せ、中身は `SourceGateway.fetchProgramImage(programId)` で別に取る。
-  取り直すかを決めるのは取り込みの側（`ProgramImageSync.update`）で、取得元は前の画像の版を知らなくてよい。Jellyfin は Primary の ImageTag を画像の版にして同じ口に載る（`JellyfinSource.fetchProgramImage` → `JellyfinGateway.fetchProgramImage`）。ImageTag が変わらなければ取り直さない（`JellyfinProgramImageTest`）
+  取り直すかを決めるのは `ProgramImageSync.update` で、取得元は前の画像の版を知らなくてよい。Jellyfin は Primary の ImageTag を画像の版にして同じ口に載る（`JellyfinSource.fetchProgramImage` → `JellyfinGateway.fetchProgramImage`）。ImageTag が変わらなければ取り直さない（`JellyfinProgramImageTest`）
 - **取り込み**: 番組ごとの取り込み（全走査の途中、`ScanListener.onProgramScanned`）・全走査の最後の取り込み・1 番組の同期のどれでも、同期（削除・予約）の後に `ProgramImageSync.update` を回す。
   新しい回の無い番組は途中の取り込みに流れないので、最後の取り込みで取る。画像の版が行（`imageVersion`）と同じで、ファイルがあるか `imagePath` が null（その画像の版は画像なしと分かっている）なら取らない。違えば取り、新しい名前のファイルに書いてから行を書き換え、前のファイルを消す。
   取得元に画像が無ければ（`folder.jpg` が消えた）ファイルを消して行を null にする。
