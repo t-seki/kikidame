@@ -62,10 +62,9 @@ class JellyfinSourceTest {
         gateway.snapshot = SourceSnapshot(listOf(SourceProgram(program, "番組", "TBSラジオ")), emptyList())
 
         source.fetchAll()
-        assertEquals(program, source.fetchProgram(program)?.sourceId)
-        source.fetchProgramEpisodes(program)
+        assertEquals(program, source.fetchProgramSnapshot(program, emptySet())?.programs?.single()?.sourceId)
         source.fetchProgramImage(program)
-        assertEquals(List(4) { books }, gateway.usedLibraries)
+        assertEquals(List(3) { books }, gateway.usedLibraries)
     }
 
     @Test
@@ -107,8 +106,7 @@ class JellyfinSourceTest {
     fun programCallsBeforeALibraryIsSelectedFail() = runTest {
         store.saveSession(session)
         assertFailsWith<SourceException.Failed> { source.fetchProgramImage(SourceItemId("album-1")) }
-        assertFailsWith<SourceException.Failed> { source.fetchProgram(SourceItemId("album-1")) }
-        assertFailsWith<SourceException.Failed> { source.fetchProgramEpisodes(SourceItemId("album-1")) }
+        assertFailsWith<SourceException.Failed> { source.fetchProgramSnapshot(SourceItemId("album-1"), emptySet()) }
         assertEquals(emptyList(), gateway.usedCredentials)
     }
 
@@ -116,8 +114,7 @@ class JellyfinSourceTest {
     fun signedOutIsUnauthorized() = runTest {
         assertFailsWith<SourceException.Unauthorized> { source.fetchProgramImage(SourceItemId("album-1")) }
         assertFailsWith<SourceException.Unauthorized> { source.fetchAll() }
-        assertFailsWith<SourceException.Unauthorized> { source.fetchProgram(SourceItemId("album-1")) }
-        assertFailsWith<SourceException.Unauthorized> { source.fetchProgramEpisodes(SourceItemId("album-1")) }
+        assertFailsWith<SourceException.Unauthorized> { source.fetchProgramSnapshot(SourceItemId("album-1"), emptySet()) }
         assertFailsWith<SourceException.Unauthorized> { source.openDownload(SourceItemId("audio-1"), rangeStart = 0) }
         assertEquals(emptyList(), gateway.usedCredentials)
     }

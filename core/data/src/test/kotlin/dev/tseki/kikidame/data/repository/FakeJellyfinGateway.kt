@@ -6,10 +6,9 @@ import dev.tseki.kikidame.data.source.DownloadStream
 import dev.tseki.kikidame.domain.LibraryView
 import dev.tseki.kikidame.domain.SelectedLibrary
 import dev.tseki.kikidame.domain.SharedPlayState
-import dev.tseki.kikidame.domain.SourceEpisode
+import dev.tseki.kikidame.domain.SnapshotScope
 import dev.tseki.kikidame.domain.SourceException
 import dev.tseki.kikidame.domain.SourceItemId
-import dev.tseki.kikidame.domain.SourceProgram
 import dev.tseki.kikidame.domain.SourceSnapshot
 import dev.tseki.kikidame.domain.Session
 import kotlin.time.Duration
@@ -45,16 +44,6 @@ class FakeJellyfinGateway : JellyfinGateway {
         return snapshot
     }
 
-    val fetchedPrograms = ArrayList<SourceItemId>()
-
-    /** [snapshot] の番組一覧に無ければ null（404 相当）。 */
-    override suspend fun fetchProgram(credentials: ServerCredentials, library: SelectedLibrary, programSourceId: SourceItemId): SourceProgram? {
-        failWith?.let { throw it }
-        usedCredentials += credentials
-        usedLibraries += library
-        return snapshot.programs.firstOrNull { it.sourceId == programSourceId }
-    }
-
     /** 1 番組の同期が 1 度に取りに来た回数（ブックのライブラリでライブラリ全体の取得を 1 回にするための口）。 */
     var programSnapshotFetches = 0
 
@@ -64,20 +53,20 @@ class FakeJellyfinGateway : JellyfinGateway {
     /** 1 番組の同期の取得だけが投げる（ブックのライブラリで、既知の各回を渡したのに全件の一覧に番組が無いときなど）。 */
     var programSnapshotFailure: SourceException? = null
 
+    /** 番組が見つかって、各回を返した番組（呼ばれた順）。 */
+    val fetchedPrograms = ArrayList<SourceItemId>()
+
+    /** [snapshot] の番組と、そのうちその番組に属する各回。番組一覧に無ければ null（404 相当）。 */
     override suspend fun fetchProgramSnapshot(credentials: ServerCredentials, library: SelectedLibrary, programSourceId: SourceItemId, knownEpisodeIds: Set<SourceItemId>): SourceSnapshot? {
         programSnapshotFetches++
         knownEpisodeIdsPassed += knownEpisodeIds
         programSnapshotFailure?.let { throw it }
-        return super.fetchProgramSnapshot(credentials, library, programSourceId, knownEpisodeIds)
-    }
-
-    /** [snapshot] のうちその番組に属する各回。 */
-    override suspend fun fetchProgramEpisodes(credentials: ServerCredentials, library: SelectedLibrary, programSourceId: SourceItemId): List<SourceEpisode> {
         failWith?.let { throw it }
         usedCredentials += credentials
         usedLibraries += library
+        val program = snapshot.programs.firstOrNull { it.sourceId == programSourceId } ?: return null
         fetchedPrograms += programSourceId
-        return snapshot.episodes.filter { it.programSourceId == programSourceId }
+        return SourceSnapshot(listOf(program), snapshot.episodes.filter { it.programSourceId == programSourceId }, SnapshotScope.Program(programSourceId))
     }
 
     /** 番組 ID → 画像の中身。無ければ null（画像なし）。 */

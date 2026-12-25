@@ -345,7 +345,7 @@ class RoomSyncTest : JellyfinRefreshTestBase() {
         assertEquals(1, result.onHold)
         assertEquals(0, result.deleted + result.removed + result.enqueued)
         assertTrue(file.exists())
-        assertTrue(gateway.fetchedPrograms.isEmpty(), "episodes are not even requested")
+        assertTrue(gateway.fetchedPrograms.isEmpty(), "no episodes are returned for a gone program")
         assertEquals(3, episodes().size)
     }
 

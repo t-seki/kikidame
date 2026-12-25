@@ -8,7 +8,6 @@ import dev.tseki.kikidame.domain.SourceEpisode
 import dev.tseki.kikidame.domain.SourceException
 import dev.tseki.kikidame.domain.SourceItemId
 import dev.tseki.kikidame.domain.SourceProgram
-import dev.tseki.kikidame.domain.SnapshotScope
 import dev.tseki.kikidame.domain.SourceSnapshot
 import dev.tseki.kikidame.domain.Session
 import kotlin.time.Duration
@@ -38,25 +37,13 @@ interface JellyfinGateway {
     /** ライブラリ全体を取得する。番組に属さない各回は含めない。 */
     suspend fun fetchLibrary(credentials: ServerCredentials, library: SelectedLibrary): SourceSnapshot
 
-    /** 1 番組の各回だけを取得する。他の番組に属する各回は含めない。 */
-    suspend fun fetchProgramEpisodes(credentials: ServerCredentials, library: SelectedLibrary, programSourceId: SourceItemId): List<SourceEpisode>
-
-    /**
-     * 番組そのものを取得する。サーバに無ければ null（消失）。
-     * 音楽のライブラリでは `ParentId` での各回取得は番組が無くても空の一覧を返すので、1 番組の同期はこれで存在を確かめてから行う。
-     */
-    suspend fun fetchProgram(credentials: ServerCredentials, library: SelectedLibrary, programSourceId: SourceItemId): SourceProgram?
-
     /**
      * 1 番組の同期の入力（番組と各回）を 1 度に取る。番組がサーバに無ければ null（消失）。
      * [knownEpisodeIds] は手元が知っているその番組の各回の取得元 ID（新しい順。呼び出しごとの引数。状態に持たない）。
-     * 既定は [fetchProgram] の後に [fetchProgramEpisodes]。ブックのライブラリは、実装が既知の各回の親の直下だけを取る形に上書きする（ADR 0016）。
+     * 音楽のライブラリは番組の存在を確かめてから各回を取り、ブックのライブラリは既知の各回の親の直下だけを取る（ADR 0016）。
      * ブックのライブラリで、既知の各回を渡しているのにライブラリ全体の一覧に番組が無ければ、null（消失）ではなく [SourceException.Failed] を投げる。
      */
-    suspend fun fetchProgramSnapshot(credentials: ServerCredentials, library: SelectedLibrary, programSourceId: SourceItemId, knownEpisodeIds: Set<SourceItemId>): SourceSnapshot? {
-        val program = fetchProgram(credentials, library, programSourceId) ?: return null
-        return SourceSnapshot(listOf(program), fetchProgramEpisodes(credentials, library, programSourceId), SnapshotScope.Program(programSourceId))
-    }
+    suspend fun fetchProgramSnapshot(credentials: ServerCredentials, library: SelectedLibrary, programSourceId: SourceItemId, knownEpisodeIds: Set<SourceItemId>): SourceSnapshot?
 
     /**
      * 番組の画像の中身を取る（ADR 0009）。音楽のライブラリは MusicAlbum の Primary、ブックのライブラリは番組のフォルダ（Folder）の

@@ -33,7 +33,7 @@ import kotlin.time.Instant
  * 接続は最初に木を使うときに張り、[close] で閉じる。読むだけで、書き込み・削除はしない。
  *
  * - 接続・認証・権限の失敗は必ず例外にする。[list] が null を返すのは、そのパスが無いときだけ（[SmbErrors]）。
- *   null で返すと、共有が外れたときに `fetchProgram` が全番組を消失と判断する
+ *   null で返すと、共有が外れたときに `fetchProgramSnapshot` が全番組を消失と判断する
  * - ゲスト接続は smbj の [AuthenticationContext.guest]。NAS ごとに通るかは実機で確かめる（未確認）
  * - 全走査が失敗した操作をやり直す前に [reset] を呼ぶので、そこで接続を閉じ、次の操作で張り直す。
  *   切れた接続を smbj が「つながっている」と見せたまま残すかは確かめていない（未確認）ので、[share] の `isConnected` だけに頼らない

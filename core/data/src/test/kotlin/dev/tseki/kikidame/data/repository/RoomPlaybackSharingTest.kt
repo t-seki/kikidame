@@ -1,5 +1,6 @@
 package dev.tseki.kikidame.data.repository
 
+import dev.tseki.kikidame.domain.SnapshotScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tseki.kikidame.data.db.PlaybackStateEntity
 import dev.tseki.kikidame.data.source.DownloadStream
@@ -239,8 +240,10 @@ class RoomPlaybackSharingTest : JellyfinRefreshTestBase() {
         var listing = snapshot()
         val folder = object : SourceGateway {
             override suspend fun fetchAll(listener: ScanListener) = listing
-            override suspend fun fetchProgramEpisodes(programId: SourceItemId) = listing.episodes.filter { it.programSourceId == programId }
-            override suspend fun fetchProgram(programId: SourceItemId) = listing.programs.firstOrNull { it.sourceId == programId }
+            override suspend fun fetchProgramSnapshot(programId: SourceItemId, knownEpisodeIds: Set<SourceItemId>) =
+                listing.programs.firstOrNull { it.sourceId == programId }?.let { program ->
+                    SourceSnapshot(listOf(program), listing.episodes.filter { it.programSourceId == programId }, SnapshotScope.Program(programId))
+                }
             override suspend fun openDownload(episodeId: SourceItemId, rangeStart: Long): DownloadStream = throw UnsupportedOperationException()
             override suspend fun fetchFileSize(episodeId: SourceItemId): Long? = null
         }

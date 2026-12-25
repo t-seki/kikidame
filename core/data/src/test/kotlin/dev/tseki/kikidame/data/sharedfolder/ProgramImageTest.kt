@@ -79,8 +79,8 @@ class ProgramImageTest : RefreshTestBase() {
         )
         // 画像は各回にならない
         assertEquals(listOf("TBSラジオ/A/2026-09-18.m4a", "TBSラジオ/B/2026-09-18.m4a"), snapshot.episodes.map { it.sourceId.value })
-        assertEquals(snapshot.programs[0].image, shared.fetchProgram(SourceItemId("TBSラジオ/A"))!!.image)
-        assertNull(shared.fetchProgram(SourceItemId("TBSラジオ/B"))!!.image)
+        assertEquals(snapshot.programs[0].image, shared.fetchProgramSnapshot(SourceItemId("TBSラジオ/A"), emptySet())!!.programs.single().image)
+        assertNull(shared.fetchProgramSnapshot(SourceItemId("TBSラジオ/B"), emptySet())!!.programs.single().image)
         assertContentEquals(jpeg, shared.fetchProgramImage(SourceItemId("TBSラジオ/A")))
         assertNull(shared.fetchProgramImage(SourceItemId("TBSラジオ/B")))
         assertNull(shared.fetchProgramImage(SourceItemId("TBSラジオ")), "not a program id")
