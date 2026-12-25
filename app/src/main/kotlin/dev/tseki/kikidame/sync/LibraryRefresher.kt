@@ -52,7 +52,7 @@ import kotlin.time.Clock
  *   待っている間に [cancelAndAwait] で取り消されたら走らせない
  * - 「Wi-Fi のみ」は手動を含めて効く。従量制なら取得元に触らず理由を出して終える。手元のファイルの整合はその前に走る。
  *   取得元が端末のフォルダなら効かせない（[dev.tseki.kikidame.domain.wifiOnlyApplies]）
- * - 401 はログアウトと同じ処理をする（セッション状態が変わり、画面側が接続画面へ導く）。端末のフォルダでアクセスが切れたときも同じで、
+ * - 401 は後始末（[ExpiredSessionCleanup]）をしてログアウトする（セッション状態が変わり、画面側が接続画面へ導く）。端末のフォルダでアクセスが切れたときも同じで、
  *   文言は「フォルダを選び直して」にする
  * - 定期・起動時の silent な同期ではクルクルを出さない。その最中に手動の操作が来たら、走っている同期に合流する
  * - 結果の文言は手元の変化（新しい回・予約・削除）だけを並べる。手動は変化が無ければ「最新の状態です」、silent は変化があったときだけ出す
@@ -62,8 +62,8 @@ import kotlin.time.Clock
  * - 再生中の回（削除と差し替えの予約から外す回。ADR 0011）は、全走査の中で番組ごとに読み直す
  * - 全走査の最後の試みの結果（成功・失敗とその理由・「Wi-Fi ではない」の見送り）と時刻を記録する（手動でも裏でも）。
  *   1 番組の同期、401（ログアウトする）、取り消しは記録しない。全走査が成功したら、同期の失敗の通知（[SyncFailureNotifier]）を消す
- * - ログアウトと取得元を変える前（[cancelAndAwait]）と 401 でも、同期の失敗の通知を消す（記録はログアウト・取得元を変えるときにセッションと一緒に消える）。
- *   同じ所で、ダウンロードの通知と溜めた分も消す（[DownloadNotice.clear]）
+ * - ログアウトと取得元を変える前（[cancelAndAwait]）でも、同期の失敗の通知を消す（記録はログアウト・取得元を変えるときにセッションと一緒に消える）。
+ *   同じ所で、ダウンロードの通知と溜めた分も消す（[DownloadNotice.clear]）。401 では [ExpiredSessionCleanup] が両方を消す
  */
 @Singleton
 class LibraryRefresher @Inject constructor(
@@ -76,6 +76,7 @@ class LibraryRefresher @Inject constructor(
     private val kicker: DownloadKicker,
     private val notifier: SyncFailureNotifier,
     private val downloadNotice: DownloadNotice,
+    private val expiredSessionCleanup: ExpiredSessionCleanup,
     private val clock: Clock,
     @ApplicationScope private val applicationScope: CoroutineScope,
 ) {
@@ -405,10 +406,8 @@ class LibraryRefresher @Inject constructor(
             // ログアウトすると画面が接続画面へ移るので、文言を先に出す。端末のフォルダはアクセスが切れた
             val deviceFolder = sessionRepository.state.first().isDeviceFolder
             report(UiText.Res(if (deviceFolder) R.string.sync_error_device_folder_lost else R.string.sync_error_session_expired))
-            // 失敗としては記録しない。最後の試みの記録はログアウトで消え、同期の失敗の通知とダウンロードの通知もここで消す
-            notifier.cancel()
-            downloadNotice.clear()
-            sessionRepository.signOut()
+            // 失敗としては記録しない。最後の試みの記録はログアウトで消え、同期の失敗の通知とダウンロードの通知も後始末で消える
+            expiredSessionCleanup.run()
             return null
         } catch (e: SourceException.Unreachable) {
             kickIfEnqueuedBeforeFailure()

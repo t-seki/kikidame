@@ -37,6 +37,7 @@ import dev.tseki.kikidame.domain.SourceSnapshot
 import dev.tseki.kikidame.domain.SessionRepository
 import dev.tseki.kikidame.domain.SessionState
 import dev.tseki.kikidame.playback.NowPlaying
+import dev.tseki.kikidame.sync.ExpiredSessionCleanup
 import dev.tseki.kikidame.testing.FakeSessionRepository
 import dev.tseki.kikidame.testing.RecordingSyncFailureNotifier
 import dev.tseki.kikidame.testing.RecordingDownloadNotifier
@@ -115,8 +116,8 @@ class DownloadWorkerTest {
             .setWorkerFactory(object : WorkerFactory() {
                 override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker =
                     DownloadWorker(
-                        appContext, workerParameters, queue, EpisodeDownloader(source, queue), sessions, notifier, nowPlaying,
-                        downloadNotice, foreground,
+                        appContext, workerParameters, queue, EpisodeDownloader(source, queue), sessions,
+                        ExpiredSessionCleanup(notifier, downloadNotice, sessions), nowPlaying, downloadNotice, foreground,
                     )
             })
             .build()
@@ -185,8 +186,13 @@ class DownloadWorkerTest {
 
     private fun source(vararg numbers: Int) = Source(numbers.associate { SourceItemId("e$it") to ByteArray(10) { 1 } })
 
-    private suspend fun drain(source: SourceGateway, nowPlaying: NowPlaying = NowPlaying()) = build(
-        room, source, FakeSessionRepository(),
+    private suspend fun drain(
+        source: SourceGateway,
+        nowPlaying: NowPlaying = NowPlaying(),
+        sessions: FakeSessionRepository = FakeSessionRepository(),
+        notifier: RecordingSyncFailureNotifier = RecordingSyncFailureNotifier(),
+    ) = build(
+        room, source, sessions, notifier,
         downloadNotice = DownloadNotice(room, noticeNotifier, appForeground),
         foreground = appForeground,
         nowPlaying = nowPlaying,
@@ -289,18 +295,26 @@ class DownloadWorkerTest {
         assertEquals(noticeTitle(2), noticeNotifier.shown.single().title)
     }
 
+    /**
+     * Given 同期の失敗の通知とダウンロードの通知が出ている、When ダウンロードで認証が切れる、
+     * Then 両方の通知と溜めた分が消え、ログアウトする。
+     */
     @Test
-    fun unauthorizedClearsTheDownloadNotification() = runTest {
+    fun unauthorizedClearsBothNotificationsAndSignsOut() = runTest {
         val (first, second) = insertEpisodes(1, 2)
         room.enqueueForSync(listOf(first))
         drain(source(1))
         assertNotNull(noticeNotifier.showing)
         assertEquals(1, room.listNoticed().size)
         room.enqueueForSync(listOf(second))
+        val sessions = FakeSessionRepository()
+        val notifier = RecordingSyncFailureNotifier().apply { show(UiText.Res(R.string.sync_error_unreachable)) }
 
-        drain(Source(emptyMap(), unauthorized = true))
+        drain(Source(emptyMap(), unauthorized = true), sessions = sessions, notifier = notifier)
 
+        assertNull(notifier.showing)
         assertNull(noticeNotifier.showing)
         assertEquals(emptyList(), room.listNoticed())
+        assertTrue(sessions.signedOut)
     }
 }
