@@ -331,6 +331,7 @@ class RoomSyncTest : JellyfinRefreshTestBase() {
         assertEquals(fetchedAt, assertIs<SessionState.Ready>(session.state.first()).lastFetchedAt, "last sync is only for the full sync")
     }
 
+    /** Given 1 番組の同期で、番組が取得元に無い、When 同期する、Then 取り込み・削除に進まず、番組が消失になる。 */
     @Test
     fun syncProgramOfAGoneProgramIsOnHold() = runTest {
         signInAndSelect()
@@ -347,6 +348,7 @@ class RoomSyncTest : JellyfinRefreshTestBase() {
         assertTrue(file.exists())
         assertTrue(gateway.fetchedPrograms.isEmpty(), "no episodes are returned for a gone program")
         assertEquals(3, episodes().size)
+        assertEquals(now, library.observePrograms().first().single().program.goneSince)
     }
 
     @Test

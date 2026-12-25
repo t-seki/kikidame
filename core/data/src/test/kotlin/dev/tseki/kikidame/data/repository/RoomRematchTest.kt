@@ -77,6 +77,7 @@ class RoomRematchTest : JellyfinRefreshTestBase() {
         assertEquals(2, result.enqueued, "keepLatest = 3 → 09-04 and 09-03 (09-02 is already here)")
     }
 
+    /** Given 取得元で各回の ID だけが変わった、When 全体の同期をする、Then 結び直され、手元のファイルと再生位置が残る。 */
     @Test
     fun episodeIdChurnInsideAKnownProgramDoesNotRemoveAnything() = runTest {
         signInAndSelect()
@@ -85,6 +86,7 @@ class RoomRematchTest : JellyfinRefreshTestBase() {
         val programId = programs().single().program.id
         val pinned = markDone("2026-09-01", pinned = true)
         val e1 = episode("2026-09-01").episode.id
+        playback.update(e1) { PlaybackRules.advance(it, 12.minutes, 90.minutes, now) }
 
         gateway.snapshot = snapshot("P1", sourceEpisode("N1", "2026-09-01", "2026-09-01", program = "P1"), sourceEpisode("N2", "2026-09-02", "2026-09-02", program = "P1"), sourceEpisode("N3", "2026-09-03", "2026-09-03", program = "P1"))
         val result = repo.refresh()
@@ -93,6 +95,8 @@ class RoomRematchTest : JellyfinRefreshTestBase() {
         assertTrue(pinned.exists())
         assertEquals(e1, episode("2026-09-01").episode.id)
         assertEquals("N1", episode("2026-09-01").episode.sourceItemId?.value)
+        assertEquals(12.minutes, episode("2026-09-01").playback?.position)
+        assertEquals(pinned.absolutePath, episode("2026-09-01").localFile?.path)
         assertEquals(3, episodes(programId).size)
     }
 
@@ -112,6 +116,7 @@ class RoomRematchTest : JellyfinRefreshTestBase() {
         assertEquals(listOf("2026-09-02", "2026-09-01"), episodes(programId).map { it.episode.title })
     }
 
+    /** Given 取得元で各回の ID だけが変わった、When 1 番組の同期をする、Then 結び直され、手元のファイルと再生位置が残る。 */
     @Test
     fun programSyncRelinksEpisodesOfThatProgram() = runTest {
         signInAndSelect()
@@ -120,6 +125,8 @@ class RoomRematchTest : JellyfinRefreshTestBase() {
         val programId = programs().single().program.id
         library.updateSync(programId, true, RetentionRule(keepLatest = 3))
         val file = markDone("2026-09-01", pinned = false)
+        val e1 = episode("2026-09-01").episode.id
+        playback.update(e1) { PlaybackRules.advance(it, 12.minutes, 90.minutes, now) }
 
         gateway.snapshot = snapshot("P1", sourceEpisode("N1", "2026-09-01", "2026-09-01", program = "P1"), sourceEpisode("N2", "2026-09-02", "2026-09-02", program = "P1"), sourceEpisode("N3", "2026-09-03", "2026-09-03", program = "P1"))
         val result = assertNotNull(repo.syncProgram(programId))
@@ -127,6 +134,9 @@ class RoomRematchTest : JellyfinRefreshTestBase() {
         assertEquals(0, result.removed)
         assertTrue(file.exists())
         assertEquals("N1", episode("2026-09-01").episode.sourceItemId?.value)
+        assertEquals(e1, episode("2026-09-01").episode.id, "same local row")
+        assertEquals(12.minutes, episode("2026-09-01").playback?.position)
+        assertEquals(file.absolutePath, episode("2026-09-01").localFile?.path)
     }
 
     @Test

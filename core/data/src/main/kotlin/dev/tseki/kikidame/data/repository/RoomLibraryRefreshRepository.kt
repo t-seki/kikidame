@@ -46,22 +46,18 @@ import kotlin.time.Instant
 /**
  * 取得元の一覧を [SourceGateway] から取得し、突合（[LibraryMatching]）して Room に 1 トランザクションで適用する。
  * 取得元由来の各回は取得元の値で上書きし（取得元が返さないサイズだけ手元の値を残す。出演者は空でも上書き。
- * 共有フォルダのファイルのサイズ・更新日時（`sourceFileSize` / `sourceModifiedAt`）とファイルの版（`sourceVersion`、ADR 0011）も取得元の値で書く）、`LocalFile` は触らない。`PlaybackState` は再生の共有（下）のときだけ書く。
+ * 共有フォルダのファイルのサイズ・更新日時（`sourceFileSize` / `sourceModifiedAt`）とファイルの版（`sourceVersion`、ADR 0011）も取得元の値で書く）、`LocalFile` は触らない。`PlaybackState` は再生の共有（[PlaybackSharing]）のときだけ書く。
  *
- * 全走査（[refresh]）は同期そのもの: 取り込んだ後に [SyncPlanner] を回し、保持ルールによる削除・取得元から消えた各回の除去・
- * ダウンロードの予約まで行う（ADR 0003）。1 番組の同期（[syncProgram]）は、その番組だけを取り込んで同期する。
+ * 全走査（[refresh]）は同期そのもので、保持ルールによる削除・取得元から消えた各回の除去・ダウンロードの予約まで行う（ADR 0003）。
+ * 1 番組の同期（[syncProgram]）は、その番組だけを取り込んで同期する。
  * 共有フォルダの全走査では、取得元がタグを読み終えた番組から先に 1 番組ずつ取り込んで同期し（[syncProgram] と同じ範囲）、
- * 全部を読み終えたら全体を取り込み直して消失を判断する。どの取り込みも、それぞれ 1 トランザクション。
+ * 全部を読み終えたら全体を取り込み直して消失を判断する。
+ * どの道も、取り込みから番組の画像までの手順は [importAndSync] の 1 本を通る（順序とその理由もそこに書く）。
  *
  * 差し替え（ADR 0011）: 同期（[synchronize]）の中で、手元にある回のファイルが取得元で書き換わったかを見分け、差し替えを予約する。
  *
- * 再生の共有（ADR 0010）: 全走査と 1 番組の同期では、取り込みの後・同期（削除・予約）の前に、一覧と一緒に読んだ UserData を
- * 手元と突き合わせる（[PlaybackSharing.reconcile]。共有する取得元（Jellyfin のブックのライブラリ）だけ）。[excluded]（聴いている回）は手元のまま。
- * 結び直した各回の再生の状態は未送信にする。
- *
- * 番組の画像（ADR 0009）も、取り込みのたびに取得元にそろえる（[ProgramImageSync.update]）。番組ごとの取り込み・全走査の最後の取り込み・
- * 1 番組の同期のどれでも、同期（削除・予約）の後に行う。取り直すのは版（[dev.tseki.kikidame.domain.SourceImage.version]）が
- * 変わったときだけ。全走査の最後に、どの番組の行からも指されていない画像のファイルを消す（[ProgramImageSync.prune]）。
+ * 番組の画像（ADR 0009）は、取り直すのは版（[dev.tseki.kikidame.domain.SourceImage.version]）が変わったときだけ。
+ * 全走査の最後に、どの番組の行からも指されていない画像のファイルを消す（[ProgramImageSync.prune]）。
  */
 @Singleton
 class RoomLibraryRefreshRepository @Inject constructor(
@@ -83,27 +79,21 @@ class RoomLibraryRefreshRepository @Inject constructor(
         store.saveLastAttemptedAt(clock.now())
         val scanned = ProgramByProgram(excluded, onProgress, onEnqueued)
         val snapshot = source.fetchAll(scanned)
-        // 番組ごとに取り込み済みの回は、ここでは変化にならない（予約・削除も済んでいる）。消失の判断と結び直しはここで全体を相手に行う
-        val result = apply(snapshot)
-        // 再生の共有（ADR 0010）: 取り込んだ再生済みも保持ルールに効くよう、同期（削除・予約）より前に突き合わせる
-        sharing.reconcile(snapshot.episodes, excluded())
-        val outcome = synchronize(snapshot, excluded())
-        // 番組ごとに取り込んだ番組は、もう版がそろっているので取り直さない。タグを読まなかった番組（新しい回が無い）の画像はここで取る
-        images.update(snapshot.programs)
+        // 番組ごとに取り込み済みの回は、ここでは変化にならない（予約・削除も済んでいる）。消失の判断と結び直しはここで全体を相手に行う。
+        // 番組ごとに取り込んだ番組の画像は版がそろっているので取り直さず、タグを読まなかった番組（新しい回が無い）の画像はここで取る
+        val result = importAndSync(snapshot, excluded)
         images.prune()
         store.saveLastFetchedAt(result.fetchedAt)
         return result.copy(
-            enqueued = outcome.enqueued + scanned.enqueued,
-            deleted = outcome.deleted + scanned.deleted,
-            removed = outcome.removed + scanned.removed,
-            onHold = outcome.onHold,
+            enqueued = result.enqueued + scanned.enqueued,
+            deleted = result.deleted + scanned.deleted,
+            removed = result.removed + scanned.removed,
             newEpisodes = result.newEpisodes + scanned.newEpisodes,
         )
     }
 
     /**
-     * 全走査の途中で、読み終えた番組を 1 つずつ取り込む。取り込みの範囲と、その番組の中での削除・予約は
-     * [syncProgram] と同じ（[SnapshotScope.Program] で取り込み、その番組だけを [synchronize]）。消失の判断はしない。
+     * 全走査の途中で、読み終えた番組を 1 つずつ取り込む（[importAndSync]）。範囲は [syncProgram] と同じ（[SnapshotScope.Program]）。消失の判断はしない。
      * 数えた変化は、全走査の結果に足す。[excluded]（再生中の回）は番組ごとに読み直す（長い走査の途中で再生を始めた回を消さない）。
      * 予約した数は、その場で [onEnqueued] にも流す。
      */
@@ -121,15 +111,11 @@ class RoomLibraryRefreshRepository @Inject constructor(
 
         override suspend fun onProgramScanned(program: SourceProgram, episodes: List<SourceEpisode>) {
             val snapshot = SourceSnapshot(programs = listOf(program), episodes = episodes, scope = SnapshotScope.Program(program.sourceId))
-            newEpisodes += apply(snapshot).newEpisodes
-            // 取り込めなかった番組（手元に行が無い）は同期しない
-            db.programDao().findBySourceItemId(program.sourceId.value) ?: return
-            val outcome = synchronize(snapshot, excluded())
-            enqueued += outcome.enqueued
-            if (outcome.enqueued > 0) onEnqueued(outcome.enqueued)
-            deleted += outcome.deleted
-            removed += outcome.removed
-            images.update(listOf(program))
+            val result = importAndSync(snapshot, excluded, onlyIfImported = program.sourceId, onEnqueued = onEnqueued)
+            newEpisodes += result.newEpisodes
+            enqueued += result.enqueued
+            deleted += result.deleted
+            removed += result.removed
         }
     }
 
@@ -151,14 +137,39 @@ class RoomLibraryRefreshRepository @Inject constructor(
         when (val fetched = fetchProgramSnapshot(programId, timings) ?: return null) {
             // 消失。何も落とさず何も消さない。番組一覧が無いので結び直しは全体同期に任せる
             ProgramFetch.Gone -> goneProgramResult()
-            is ProgramFetch.Found -> {
-                val result = timed({ timings.applyMs = it }) { apply(fetched.snapshot) }
-                timed({ timings.reconcileMs = it }) { sharing.reconcile(fetched.snapshot.episodes, excluded) }
-                val outcome = timed({ timings.synchronizeMs = it }) { synchronize(fetched.snapshot, excluded) }
-                timed({ timings.imagesMs = it }) { images.update(fetched.snapshot.programs) }
-                result.copy(enqueued = outcome.enqueued, deleted = outcome.deleted, removed = outcome.removed, onHold = outcome.onHold)
-            }
+            is ProgramFetch.Found -> importAndSync(fetched.snapshot, { excluded }, timings = timings)
         }
+
+    /**
+     * 取り込みから番組の画像までの手順。全体の同期・番組ごとの取り込み・1 番組の同期の 3 つの道が、どれもこれを通る。
+     * 順序は次のとおりで、入れ替えない（誤った削除を防ぐ）。
+     *
+     * 1. 取り込み（[apply]。突合を含む）。削除と予約より前（ADR 0001・0003）
+     * 2. 再生の共有の突き合わせ（[PlaybackSharing.reconcile]）。削除と予約より前。取り込んだ再生済みも保持ルールに効かせる（ADR 0010 の決定 6）。
+     *    共有しない取得元では何もしない（番組ごとの取り込みを通る共有フォルダも同じ）。結び直した各回の再生の状態は、1 で未送信にしてある
+     * 3. 削除と予約（[synchronize]）
+     * 4. 番組の画像（[ProgramImageSync.update]）。削除と予約の後（ADR 0009）
+     *
+     * [excluded]（聴いている回）は、2 と 3 の直前にその都度呼ぶ。2 では手元のままにし、3 では消さない。
+     * [onlyIfImported] を渡すと、取り込んだ後にその番組の行が手元に無ければ、そこで終える。
+     * [onEnqueued] には、予約した数が 1 以上のとき、3 の直後（画像より前）に流す。
+     * 返すのは取り込みの結果に、3 の件数を足したもの。
+     */
+    private suspend fun importAndSync(
+        snapshot: SourceSnapshot,
+        excluded: () -> Set<EpisodeId>,
+        onlyIfImported: SourceItemId? = null,
+        onEnqueued: (Int) -> Unit = {},
+        timings: ProgramSyncTimings = ProgramSyncTimings(),
+    ): RefreshResult {
+        val result = timed({ timings.applyMs = it }) { apply(snapshot) }
+        if (onlyIfImported != null && db.programDao().findBySourceItemId(onlyIfImported.value) == null) return result
+        timed({ timings.reconcileMs = it }) { sharing.reconcile(snapshot.episodes, excluded()) }
+        val outcome = timed({ timings.synchronizeMs = it }) { synchronize(snapshot, excluded()) }
+        if (outcome.enqueued > 0) onEnqueued(outcome.enqueued)
+        timed({ timings.imagesMs = it }) { images.update(snapshot.programs) }
+        return result.copy(enqueued = outcome.enqueued, deleted = outcome.deleted, removed = outcome.removed, onHold = outcome.onHold)
+    }
 
     /** 1 番組の取得の結果。[Found] の snapshot は [SnapshotScope.Program]。 */
     private sealed interface ProgramFetch {
@@ -257,7 +268,7 @@ class RoomLibraryRefreshRepository @Inject constructor(
         )
     }
 
-    internal data class SyncOutcome(val enqueued: Int, val deleted: Int, val removed: Int, val onHold: Int)
+    private data class SyncOutcome(val enqueued: Int, val deleted: Int, val removed: Int, val onHold: Int)
 
     /**
      * 取り込み後の Room の状態と全走査の結果から [SyncPlanner] を回し、結論を実行する。
@@ -265,7 +276,7 @@ class RoomLibraryRefreshRepository @Inject constructor(
      * 対象の番組は [SourceSnapshot.scope] で決まる（[SnapshotScope.Program] ならその番組だけ。[SyncInputs]）。
      * 差し替えの予約（[reserveReplacements]）は、予約した数（[SyncOutcome.enqueued]）に含める。
      */
-    internal suspend fun synchronize(snapshot: SourceSnapshot, excluded: Set<EpisodeId>): SyncOutcome {
+    private suspend fun synchronize(snapshot: SourceSnapshot, excluded: Set<EpisodeId>): SyncOutcome {
         val inputs = inputs(snapshot)
         val plan = SyncPlanner.plan(inputs)
         recordGone(inputs)

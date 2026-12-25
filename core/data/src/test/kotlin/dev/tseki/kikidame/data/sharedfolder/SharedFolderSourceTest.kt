@@ -4,6 +4,8 @@ import kotlin.test.assertNotNull
 import dev.tseki.kikidame.domain.SnapshotScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tseki.kikidame.data.repository.RefreshTestBase
+import dev.tseki.kikidame.domain.ProgramId
+import dev.tseki.kikidame.domain.SmbConnection
 import dev.tseki.kikidame.domain.SourceException
 import dev.tseki.kikidame.domain.SourceEpisode
 import dev.tseki.kikidame.domain.SourceItemId
@@ -43,7 +45,10 @@ class SharedFolderSourceTest : RefreshTestBase() {
         }
     }
 
-    private suspend fun importAll() = repo.apply(source.fetchAll())
+    private suspend fun importAll() {
+        store.saveSmb(SmbConnection("nas.local", "recordings", "", "alice", "pw"))
+        repo.refresh()
+    }
 
     private fun SourceEpisode.id() = sourceId.value
 
@@ -305,12 +310,9 @@ class SharedFolderSourceTest : RefreshTestBase() {
         val path = markDone("P/番組/0918.m4a")
 
         folder.rename("P/番組/0918.m4a", "P/番組/renamed.m4a")
-        val snapshot = source.fetchAll()
-        val result = repo.apply(snapshot)
-        val outcome = repo.synchronize(snapshot, excluded = emptySet())
+        repo.refresh()
 
-        assertEquals(1, result.linkedEpisodes)
-        assertEquals(0, outcome.removed)
+        assertNull(db.episodeDao().findBySourceItemId("P/番組/0918.m4a"))
         val after = db.episodeDao().findById(before.id)!!
         assertEquals("P/番組/renamed.m4a", after.episode.sourceItemId)
         assertEquals("第1回", after.episode.title)
@@ -328,13 +330,9 @@ class SharedFolderSourceTest : RefreshTestBase() {
         val path = markDone("P/番組/0918.m4a")
 
         folder.rename("P/番組/0918.m4a", "P/番組/ハライチ 0918.m4a")
-        val snapshot = source.fetchAll()
-        val result = repo.apply(snapshot)
-        val outcome = repo.synchronize(snapshot, excluded = emptySet())
+        repo.syncProgram(db.programDao().findBySourceItemId("P/番組")!!.id.let(::ProgramId))
 
-        assertEquals(1, result.linkedEpisodes)
-        assertEquals(0, result.newEpisodes)
-        assertEquals(0, outcome.removed)
+        assertNull(db.episodeDao().findBySourceItemId("P/番組/0918.m4a"))
         val after = db.episodeDao().findById(before.id)!!
         assertEquals("P/番組/ハライチ 0918.m4a", after.episode.sourceItemId)
         assertEquals("ハライチ 0918", after.episode.title, "title follows the new file name")
