@@ -8,9 +8,7 @@ import dev.tseki.kikidame.domain.ConnectedSource
 import dev.tseki.kikidame.domain.SelectedLibrary
 import dev.tseki.kikidame.domain.SourceException
 import dev.tseki.kikidame.domain.SessionState
-import dev.tseki.kikidame.domain.SourceEpisode
 import dev.tseki.kikidame.domain.SourceItemId
-import dev.tseki.kikidame.domain.SourceProgram
 import dev.tseki.kikidame.domain.SourceSnapshot
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -30,16 +28,6 @@ class JellyfinSource @Inject constructor(
     override suspend fun fetchAll(listener: ScanListener): SourceSnapshot {
         val ready = (store.current() as? SessionState.Ready)?.source as? ConnectedSource.Jellyfin ?: throw SourceException.Unauthorized()
         return gateway.fetchLibrary(ready.session.credentials(), ready.library)
-    }
-
-    override suspend fun fetchProgramEpisodes(programId: SourceItemId): List<SourceEpisode> {
-        val (credentials, library) = withLibrary()
-        return gateway.fetchProgramEpisodes(credentials, library, programId)
-    }
-
-    override suspend fun fetchProgram(programId: SourceItemId): SourceProgram? {
-        val (credentials, library) = withLibrary()
-        return gateway.fetchProgram(credentials, library, programId)
     }
 
     override suspend fun fetchProgramSnapshot(programId: SourceItemId, knownEpisodeIds: Set<SourceItemId>): SourceSnapshot? {

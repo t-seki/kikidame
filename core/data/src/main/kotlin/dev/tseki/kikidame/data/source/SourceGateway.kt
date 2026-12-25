@@ -3,7 +3,6 @@ package dev.tseki.kikidame.data.source
 import dev.tseki.kikidame.domain.SourceException
 import dev.tseki.kikidame.domain.SourceEpisode
 import dev.tseki.kikidame.domain.SourceItemId
-import dev.tseki.kikidame.domain.SnapshotScope
 import dev.tseki.kikidame.domain.SourceProgram
 import dev.tseki.kikidame.domain.SourceSnapshot
 import java.io.InputStream
@@ -11,7 +10,7 @@ import java.io.InputStream
 /**
  * 取得元（CONTEXT.md）との境界（ADR 0007）。同期とダウンロードは、これだけを通して取得元に触る。
  * 取得元の種類（Jellyfin など）に依存しない。認証などの接続の情報は実装の側で持つ。
- * 口は 7 つ: 全走査（[fetchAll]）、1 番組の各回（[fetchProgramEpisodes]）、番組そのもの（[fetchProgram]）、1 番組の同期の入力（[fetchProgramSnapshot]）、
+ * 口は 5 つ: 全走査（[fetchAll]）、1 番組の同期の入力（[fetchProgramSnapshot]）、
  * 番組の画像の中身（[fetchProgramImage]、ADR 0009）、各回の原本のストリーム（[openDownload]）、各回のファイルの大きさ（[fetchFileSize]、ADR 0011）。
  * 失敗はすべて [SourceException] に正規化する。接続していなければ [SourceException.Unauthorized]。認証の失敗（Jellyfin の 401/403、
  * SMB の認証の失敗）と、端末のフォルダの永続権限が無い・取り消された・選んだフォルダが無いと分かったときも [SourceException.Unauthorized]
@@ -26,31 +25,18 @@ interface SourceGateway {
      */
     suspend fun fetchAll(listener: ScanListener = ScanListener.None): SourceSnapshot
 
-    /** 1 番組の各回だけを取得する。他の番組に属する各回は含めない。 */
-    suspend fun fetchProgramEpisodes(programId: SourceItemId): List<SourceEpisode>
-
-    /**
-     * 番組そのものを取得する。取得元に無ければ null（消失）。
-     * 1 番組の各回の取得は番組が無くても空の一覧を返しうるので、1 番組の同期はこれで存在を確かめてから行う。
-     */
-    suspend fun fetchProgram(programId: SourceItemId): SourceProgram?
-
     /**
      * 1 番組の同期の入力（番組と各回）をまとめて取る。番組が取得元に無ければ null（消失）。
      * ただし、番組が見つからないことを消失と言い切れない取得元は、null ではなく [SourceException.Failed] を投げてよい。
      * 呼び出し側は、その例外を同期の失敗として扱い、消失の印付け・削除・適用に進まない（次の同期で取り直す）。
      * Jellyfin のブックのライブラリは、既知の各回（[knownEpisodeIds]）を渡しているのにライブラリ全体の一覧に番組が無ければ、そう投げる
      * （走査の途中で一覧から外れただけのことがあるため。本当の消失はライブラリ全体の同期で扱う、ADR 0016）。
-     * 既定は [fetchProgram] で存在を確かめてから [fetchProgramEpisodes] で各回を取る。
-     * 取り方を変えたい取得元は上書きする。共有フォルダは、番組のフォルダを 1 回だけ一覧し、番組と各回を同じ一覧から作る。Jellyfin のブックのライブラリは、既知の各回の親フォルダの直下だけを取り、
+     * 取り方は取得元ごとに違う。共有フォルダは、番組のフォルダを 1 回だけ一覧し、番組と各回を同じ一覧から作る。Jellyfin のブックのライブラリは、既知の各回の親フォルダの直下だけを取り、
      * その応答から各回を作る（取得は何回かに分かれる）。絞り込みを完全な一覧とみなせなければ、ライブラリ全体の取得に切り替える（ADR 0016）。
      * [knownEpisodeIds] は、手元が知っているその番組の各回の取得元 ID。取得元が取り方を絞るための入力で、呼び出しごとの引数としてだけ使う（状態に持たない）。
      * 新しい順（取り込み日時の降順）に並べて渡す。手元に各回が無ければ空。使わない取得元は無視してよい。
      */
-    suspend fun fetchProgramSnapshot(programId: SourceItemId, knownEpisodeIds: Set<SourceItemId>): SourceSnapshot? {
-        val program = fetchProgram(programId) ?: return null
-        return SourceSnapshot(listOf(program), fetchProgramEpisodes(programId), SnapshotScope.Program(programId))
-    }
+    suspend fun fetchProgramSnapshot(programId: SourceItemId, knownEpisodeIds: Set<SourceItemId>): SourceSnapshot?
 
     /**
      * 番組の画像（CONTEXT.md）の中身を取る（ADR 0009）。取得元に画像が無い、または画像として扱わない（大きすぎるなど）なら null。

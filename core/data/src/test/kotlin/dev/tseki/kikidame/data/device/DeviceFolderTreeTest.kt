@@ -43,7 +43,7 @@ class DeviceFolderTreeTest {
 
     @Test
     fun resolvesADeepPathWithoutListingFirst() {
-        // 番組だけの取得（fetchProgram）は根から順に一覧せずに番組のパスを渡す
+        // 番組だけの取得（fetchProgramSnapshot）は根から順に一覧せずに番組のパスを渡す
         assertEquals(listOf("2026-10-01.m4a"), tree().list("TBS/Junk")?.map { it.name })
     }
 
@@ -179,7 +179,7 @@ class DeviceFolderTreeTest {
         documents.queryFailure = IllegalArgumentException("Failed during query")
         val source = SharedFolderSource(tree(), { _, _, _ -> AudioTags() }, { emptyMap() })
         assertFailsWith<SourceException.Unreachable> { source.fetchAll() }
-        assertFailsWith<SourceException.Unreachable> { source.fetchProgram(SourceItemId("TBS/Junk")) }
+        assertFailsWith<SourceException.Unreachable> { source.fetchProgramSnapshot(SourceItemId("TBS/Junk"), emptySet()) }
     }
 
     @Test
@@ -188,6 +188,6 @@ class DeviceFolderTreeTest {
         documents.rootGone = true
         val source = SharedFolderSource(tree(), { _, _, _ -> AudioTags() }, { emptyMap() })
         assertFailsWith<SourceException.Unauthorized> { source.fetchAll() }
-        assertFailsWith<SourceException.Unauthorized> { source.fetchProgram(SourceItemId("TBS/Junk")) }
+        assertFailsWith<SourceException.Unauthorized> { source.fetchProgramSnapshot(SourceItemId("TBS/Junk"), emptySet()) }
     }
 }

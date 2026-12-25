@@ -139,7 +139,7 @@ class SessionSourceGatewayTest {
         assertFailsWith<SourceException.Unauthorized> { gateway.fetchAll() }
         store.saveSmb(smb)
         store.clearCredentials()
-        assertFailsWith<SourceException.Unauthorized> { gateway.fetchProgram(SourceItemId("A/B")) }
+        assertFailsWith<SourceException.Unauthorized> { gateway.fetchProgramSnapshot(SourceItemId("A/B"), emptySet()) }
         assertFalse(trees.opened.isNotEmpty(), "a signed-out shared folder is not opened")
     }
 

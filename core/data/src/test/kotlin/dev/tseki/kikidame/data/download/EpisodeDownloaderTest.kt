@@ -14,6 +14,7 @@ import dev.tseki.kikidame.domain.LocalFile
 import dev.tseki.kikidame.domain.ProgramId
 import dev.tseki.kikidame.domain.SourceException
 import dev.tseki.kikidame.domain.SourceItemId
+import dev.tseki.kikidame.domain.SourceSnapshot
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -66,8 +67,7 @@ class EpisodeDownloaderTest {
     /** ダウンロードだけを [gateway] に渡す取得元。 */
     private val source = object : SourceGateway {
         override suspend fun fetchAll(listener: ScanListener) = error("unused")
-        override suspend fun fetchProgramEpisodes(programId: SourceItemId) = error("unused")
-        override suspend fun fetchProgram(programId: SourceItemId) = error("unused")
+        override suspend fun fetchProgramSnapshot(programId: SourceItemId, knownEpisodeIds: Set<SourceItemId>): SourceSnapshot? = error("unused")
         override suspend fun openDownload(episodeId: SourceItemId, rangeStart: Long): DownloadStream =
             gateway.openDownload(credentials, episodeId, rangeStart)
         override suspend fun fetchFileSize(episodeId: SourceItemId): Long? = error("unused")

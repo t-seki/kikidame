@@ -36,7 +36,7 @@ import kotlin.time.Instant
  *   番組の画像（CONTEXT.md）として読む（ADR 0009）。一覧の大きさと更新日時を [SourceProgram.image] の版にし、
  *   中身は [fetchProgramImage] で読む。`folder.png` など、ほかの画像は読まない
  * - 名前が `.`・`@`・`#` で始まるフォルダとファイル（NAS や OS が作るもの）は、どの段でも無視する（[isIgnoredName]）。
- *   [fetchProgram]・[fetchProgramEpisodes]・[fetchProgramSnapshot] も同じ規則で、そういう名前の番組は無いものとして扱う
+ *   [fetchProgramSnapshot] も同じ規則で、そういう名前の番組は無いものとして扱う
  * - 取得元 ID は相対パス。番組は `<配信元>/<番組>`、各回は `<配信元>/<番組>/<ファイル名>`
  * - 各回のファイルの版（[SourceEpisode.version]、ADR 0011）は大きさと更新日時（ms）の組（[fileVersion]）。どちらかが変われば**差し替え**る
  * - 回の情報はタグから読む。取得元 ID・サイズ・更新日時がどれも前の走査（[ScannedFiles]）と同じ回は、
@@ -45,7 +45,7 @@ import kotlin.time.Instant
  *   取り込み済みの回は DB に大きさと更新日時を持つので、途中で止まっても次の走査は
  *   その回のタグを読まない。木の操作が失敗したら接続を張り直してやり直し、続けて 3 回失敗したら到達不能
  * - 木の操作が例外を投げたら（全走査ではやり直しても失敗したら）[SourceException.Unreachable]（今の Jellyfin と同じく到達不能、判断保留）。
- *   番組のフォルダが無ければ [fetchProgram]・[fetchProgramSnapshot] が null（消失）
+ *   番組のフォルダが無ければ [fetchProgramSnapshot] が null（消失）
  *
  * 接続の情報は [tree] の側で持つ。取得元の種類による切り替えは `SessionSourceGateway` が行う。
  */
@@ -153,15 +153,6 @@ class SharedFolderSource(
         }
     }
 
-    /** その番組のフォルダの中身だけで答える。フォルダが無ければ空。 */
-    override suspend fun fetchProgramEpisodes(programId: SourceItemId): List<SourceEpisode> {
-        if (programSegments(programId) == null) return emptyList()
-        val previous = scanned.load()
-        return onTree { checkActive ->
-            episodesIn(programId, tree.list(programId.value).orEmpty(), previous, checkActive)
-        }
-    }
-
     /**
      * 1 番組の同期の入力。番組のフォルダを 1 回だけ一覧し、番組の有無・番組の画像の版・各回を同じ一覧から作る。
      * フォルダが無ければ null（消失）。取得元 ID が番組の形でないときも null。
@@ -178,12 +169,6 @@ class SharedFolderSource(
                 )
             }
         }
-    }
-
-    /** 番組のフォルダが無ければ null（消失）。取得元 ID が `<配信元>/<番組>` の形でない（無視する名前を含む）ときも null。 */
-    override suspend fun fetchProgram(programId: SourceItemId): SourceProgram? {
-        val (publisher, program) = programSegments(programId) ?: return null
-        return onTree { tree.list(programId.value)?.let { programOf(programId, publisher, program, it) } }
     }
 
     private fun programOf(programId: SourceItemId, publisher: String, program: String, entries: List<FolderEntry>) =
@@ -312,7 +297,7 @@ class SharedFolderSource(
 
     /**
      * 木の操作の失敗を到達不能に正規化する。木の操作は blocking でコルーチンの取り消しに気づかないので、
-     * [block] には取り消されていれば [CancellationException] を投げる関数を渡す。1 番組の取得（[fetchProgramEpisodes]・[fetchProgramSnapshot]）はファイルごとにこれを呼び、
+     * [block] には取り消されていれば [CancellationException] を投げる関数を渡す。1 番組の取得（[fetchProgramSnapshot]）はファイルごとにこれを呼び、
      * 取り消されたら残りを読まない。全走査（[fetchAll]）はこれを通らず、[Retry] でやり直し、ファイルごと・フォルダごとに取り消しを見る。
      */
     private suspend fun <T> onTree(block: (checkActive: () -> Unit) -> T): T = withContext(io) {

@@ -150,22 +150,30 @@ class SdkJellyfinGatewayIntegrationTest {
         val snapshot = gateway.fetchLibrary(credentials, music)
         val programA = snapshot.programs.first { it.name == "テスト番組A" }
 
-        val episodes = gateway.fetchProgramEpisodes(credentials, music, programA.sourceId)
+        val fetched = assertNotNull(gateway.fetchProgramSnapshot(credentials, music, programA.sourceId, emptySet()))
+        assertEquals(SnapshotScope.Program(programA.sourceId), fetched.scope)
+        val episodes = fetched.episodes
         assertEquals(setOf("2026-09-14", "2026-09-14 (1)", "夏休みスペシャル"), episodes.map { it.title }.toSet())
         assertTrue(episodes.all { it.programSourceId == programA.sourceId })
 
-        val program = gateway.fetchProgram(credentials, music, programA.sourceId)
-        assertNotNull(program)
+        val program = fetched.programs.single()
         assertEquals("テスト番組A", program.name)
         assertEquals("ニッポン放送", program.publisherName)
 
-        // サーバに無い番組は null（消失）。各回の ID を番組として引いても null
-        assertNull(gateway.fetchProgram(credentials, music, SourceItemId(UUID.randomUUID().toString())))
-        assertNull(gateway.fetchProgram(credentials, music, episodes.first().sourceId))
+        // 各回の ID を番組として引いても null
+        assertNull(gateway.fetchProgramSnapshot(credentials, music, episodes.first().sourceId, emptySet()))
         // ブックのライブラリの番組 ID（UUID でない。ブックから音楽へ選び直した直後など）も、失敗にせず無い番組として扱う
-        assertNull(gateway.fetchProgram(credentials, music, SourceItemId("ニッポン放送/テスト番組A")))
-        assertEquals(emptyList(), gateway.fetchProgramEpisodes(credentials, music, SourceItemId("ニッポン放送/テスト番組A")))
+        assertNull(gateway.fetchProgramSnapshot(credentials, music, SourceItemId("ニッポン放送/テスト番組A"), emptySet()))
         assertNull(gateway.fetchProgramImage(credentials, music, SourceItemId("ニッポン放送/テスト番組A")))
+    }
+
+    /** Given Jellyfin の音楽のライブラリに番組が無い、When 1 番組の同期の入力を取る、Then null（消失）が返る。 */
+    @Test
+    fun aProgramMissingFromTheMusicLibraryIsGone() = runTest {
+        val credentials = signIn()
+        val missing = SourceItemId(UUID.randomUUID().toString())
+
+        assertNull(gateway.fetchProgramSnapshot(credentials, radio(credentials), missing, emptySet()))
     }
 
     /** 番組の画像: `folder.jpg` のある番組 A だけ Primary の ImageTag を持ち、中身が JPEG で取れる。番組 B は画像なし。 */
@@ -181,7 +189,7 @@ class SdkJellyfinGatewayIntegrationTest {
         assertTrue(tag.isNotBlank())
         assertNull(programB.image)
         // 1 番組の取得でも同じ版
-        assertEquals(tag, gateway.fetchProgram(credentials, music, programA.sourceId)?.image?.version)
+        assertEquals(tag, gateway.fetchProgramSnapshot(credentials, music, programA.sourceId, emptySet())?.programs?.single()?.image?.version)
 
         val bytes = assertNotNull(gateway.fetchProgramImage(credentials, music, programA.sourceId))
         assertTrue(bytes.isJpeg(), "JPEG の先頭ではない: ${bytes.size} bytes")
@@ -277,21 +285,22 @@ class SdkJellyfinGatewayIntegrationTest {
         val programA = SourceItemId("ニッポン放送/テスト番組A")
         val programC = SourceItemId("ニッポン放送/テスト番組C")
 
-        val episodes = gateway.fetchProgramEpisodes(credentials, book, programA)
+        val fetchedA = assertNotNull(gateway.fetchProgramSnapshot(credentials, book, programA, emptySet()))
+        val fetchedC = assertNotNull(gateway.fetchProgramSnapshot(credentials, book, programC, emptySet()))
+        val episodes = fetchedA.episodes
         assertEquals(setOf("2026-09-14", "2026-09-14 (1)", "夏休みスペシャル"), episodes.map { it.title }.toSet())
         assertTrue(episodes.all { it.programSourceId == programA })
-        assertEquals(listOf("2026-09-01"), gateway.fetchProgramEpisodes(credentials, book, programC).map { it.title })
+        assertEquals(listOf("2026-09-01"), fetchedC.episodes.map { it.title })
 
-        val program = assertNotNull(gateway.fetchProgram(credentials, book, programA))
+        val program = fetchedA.programs.single()
         assertEquals("テスト番組A", program.name)
         assertEquals("ニッポン放送", program.publisherName)
-        assertEquals("テスト番組C", gateway.fetchProgram(credentials, book, programC)?.name)
+        assertEquals("テスト番組C", fetchedC.programs.single().name)
 
         // 無い番組は null（消失）。音楽のライブラリの番組 ID（MusicAlbum の id）を引いても null
-        assertNull(gateway.fetchProgram(credentials, book, SourceItemId("ニッポン放送/無い番組")))
-        assertEquals(emptyList(), gateway.fetchProgramEpisodes(credentials, book, SourceItemId("ニッポン放送/無い番組")))
+        assertNull(gateway.fetchProgramSnapshot(credentials, book, SourceItemId("ニッポン放送/無い番組"), emptySet()))
         val musicAlbum = gateway.fetchLibrary(credentials, radio(credentials)).programs.first { it.name == "テスト番組A" }.sourceId
-        assertNull(gateway.fetchProgram(credentials, book, musicAlbum))
+        assertNull(gateway.fetchProgramSnapshot(credentials, book, musicAlbum, emptySet()))
     }
 
     /**
@@ -309,8 +318,8 @@ class SdkJellyfinGatewayIntegrationTest {
         assertNull(programs.getValue("テスト番組B").image)
         assertNull(programs.getValue("テスト番組C").image, "回の画像の無い 1 本だけの番組は画像なし（配信元のフォルダの画像を番組の画像にしない）")
         val tagD = assertNotNull(programs.getValue("テスト番組D").image, "1 本だけの番組 D の回の画像の ImageTag が返らない").version
-        assertEquals(tag, gateway.fetchProgram(credentials, book, SourceItemId("ニッポン放送/テスト番組A"))?.image?.version)
-        assertEquals(tagD, gateway.fetchProgram(credentials, book, programD)?.image?.version)
+        assertEquals(tag, gateway.fetchProgramSnapshot(credentials, book, SourceItemId("ニッポン放送/テスト番組A"), emptySet())?.programs?.single()?.image?.version)
+        assertEquals(tagD, gateway.fetchProgramSnapshot(credentials, book, programD, emptySet())?.programs?.single()?.image?.version)
 
         val bytes = assertNotNull(gateway.fetchProgramImage(credentials, book, SourceItemId("ニッポン放送/テスト番組A")))
         assertTrue(bytes.isJpeg(), "JPEG の先頭ではない: ${bytes.size} bytes")
@@ -459,6 +468,20 @@ class SdkJellyfinGatewayIntegrationTest {
     }
 
     /**
+     * Given Jellyfin のブックのライブラリで、既知の各回を渡しているのに全件の一覧に番組が無い、When 1 番組の同期の入力を取る、
+     * Then `SourceException.Failed` になる（消失を返さない。何も消さない）。
+     */
+    @Test
+    fun aBookProgramWithKnownEpisodesMissingFromTheFullListingFails() = runTest {
+        val credentials = signIn()
+        val missing = SourceItemId(UUID.randomUUID().toString())
+
+        assertFailsWith<SourceException.Failed> {
+            gateway.fetchProgramSnapshot(credentials, radioBook(credentials), SourceItemId("ニッポン放送/無い番組"), setOf(missing))
+        }
+    }
+
+    /**
      * 1 番組の同期（ADR 0016）: 既知の各回の親の直下だけを取り、タグで番組に選び直す。各回が 1 本だけの番組 C は、親が配信元のフォルダ
      * （番組 A のフォルダと番組 C のフォルダが並ぶ）になるが、結果に番組 A の各回は混ざらない。
      */
@@ -504,10 +527,6 @@ class SdkJellyfinGatewayIntegrationTest {
             listOf("2026-09-01"),
             fellBackToFullListing("既知の各回がサーバに無い") { gateway.fetchProgramSnapshot(credentials, book, programC, setOf(missing)) }?.episodes?.map { it.title },
         )
-        // 無い番組: 既知の各回を渡していれば、全件に切り替えて番組が無いのは同期の失敗（消失を返さない。何も消さない）
-        assertFailsWith<SourceException.Failed> {
-            gateway.fetchProgramSnapshot(credentials, book, SourceItemId("ニッポン放送/無い番組"), setOf(missing))
-        }
         // 既知の各回が無ければ、今までどおり消失（null）
         assertNull(gateway.fetchProgramSnapshot(credentials, book, SourceItemId("ニッポン放送/無い番組"), emptySet()))
         // 番組 A の既知の各回を番組 C として渡しても（タグが替わった回）、番組 A の各回は混ざらない

@@ -12,8 +12,6 @@ import dev.tseki.kikidame.data.source.SourceGateway
 import dev.tseki.kikidame.domain.ConnectedSource
 import dev.tseki.kikidame.domain.SessionState
 import dev.tseki.kikidame.domain.SourceItemId
-import dev.tseki.kikidame.domain.SourceEpisode
-import dev.tseki.kikidame.domain.SourceProgram
 import dev.tseki.kikidame.domain.SourceSnapshot
 import android.util.Log
 import kotlinx.coroutines.CancellationException
@@ -53,12 +51,6 @@ class SessionSourceGateway internal constructor(
 
     /** 途中経過も振り分け先に渡す（共有フォルダは番組ごとに流す）。全走査は 1 本の木（接続）で行う。 */
     override suspend fun fetchAll(listener: ScanListener): SourceSnapshot = withSource { it.fetchAll(listener) }
-
-    override suspend fun fetchProgramEpisodes(programId: SourceItemId): List<SourceEpisode> =
-        withSource { it.fetchProgramEpisodes(programId) }
-
-    override suspend fun fetchProgram(programId: SourceItemId): SourceProgram? =
-        withSource { it.fetchProgram(programId) }
 
     override suspend fun fetchProgramSnapshot(programId: SourceItemId, knownEpisodeIds: Set<SourceItemId>): SourceSnapshot? =
         withSource { it.fetchProgramSnapshot(programId, knownEpisodeIds) }
