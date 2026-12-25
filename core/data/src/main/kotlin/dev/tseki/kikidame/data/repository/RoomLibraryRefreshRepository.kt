@@ -255,7 +255,7 @@ class RoomLibraryRefreshRepository @Inject constructor(
         row.imagePath?.let { path -> withContext(Dispatchers.IO) { images.delete(path) } }
     }
 
-    /** どの番組の行からも指されていない画像のファイル（孤児。「この番組を削除」で消せずに残った・前の版を消せずに残った）を消す。 */
+    /** どの番組の行からも指されていない画像のファイル（孤児。「この番組を手元から削除」で消せずに残った・前の版を消せずに残った）を消す。 */
     private suspend fun pruneImages() = imageLock.withLock {
         val keep = db.programDao().listImagePaths().toSet()
         withContext(Dispatchers.IO) { images.deleteAllExcept(keep) }

@@ -137,7 +137,7 @@
 **役割**: 取得元・ダウンロード・表示（テーマ）の設定と、アカウント（ログアウト・取得元を変える）。
 
 - 表示専用の行は「ラベル上（overline）・値下（headline）」に揃える（詳細画面と同じ向き）
-- **「取得元」の節**: 今の取得元の種類（Jellyfin / NAS の共有フォルダ（SMB）/ 端末のフォルダ）を出す。Jellyfin なら URL・ユーザー・ライブラリ（タップで選び直す）、SMB ならホスト・共有名・フォルダ（空なら「共有の直下」）・ユーザー（ゲストなら「ゲスト」）、端末のフォルダならフォルダの行に端末の中のパス（「内部ストレージ / KikidameTest / Radio」。内部ストレージ以外のボリュームはボリュームの ID をそのまま出す。ツリーの文書 ID が想定の形でなければ、選んだフォルダ自身の名前。`DeviceFolder.displayPath`）を出す。「取得元を変える」は、手元のデータを全部消して取得元の選択へ戻る
+- **「取得元」の節**: 今の取得元の種類（Jellyfin / 共有フォルダ（SMB）/ 端末のフォルダ）を出す。Jellyfin なら URL・ユーザー・ライブラリ（タップで選び直す）、SMB ならホスト・共有名・フォルダ（空なら「共有の直下」）・ユーザー（ゲストなら「ゲスト」）、端末のフォルダならフォルダの行に端末の中のパス（「内部ストレージ / KikidameTest / Radio」。内部ストレージ以外のボリュームはボリュームの ID をそのまま出す。ツリーの文書 ID が想定の形でなければ、選んだフォルダ自身の名前。`DeviceFolder.displayPath`）を出す。「取得元を変える」は、手元のデータを全部消して取得元の選択へ戻る
 - **「最終同期」の行**（値は最後に全走査が成功した時刻）: 全走査の最後の試みがそれより新しく成功でないときだけ、補足の行を 1 行足す。失敗は `error` の色で「2026-10-26 14:00 に失敗しました。<理由>」（理由は同期の失敗のスナックバーと同じ文言）、「Wi-Fi のみ」で従量制だったときの見送りは通常の色で「2026-10-26 14:00 は Wi-Fi に接続していないため、同期しませんでした。」
 - **「再生の共有」の行**: 取得元が Jellyfin のブックのライブラリのときだけ、「最終同期」の下に出す（ADR 0010 の決定 8。ほかの取得元では行ごと出さない）。値は最後に共有できた時刻（「2026-10-26 14:00 に共有」。まだ無ければ「未共有」）で、最後に送れなかったのがそれより新しければ `error` の色で補足を 1 行足す（「2026-10-26 14:00 に送れませんでした。<理由>送れなかった分は、次の同期で送ります。」。理由は同期の失敗と同じ文言）。通知は出さない
 - **「ダウンロード」の節**:
@@ -232,7 +232,7 @@
 UI の文言は英語と日本語の 2 言語で、OS の「アプリの言語」（Android 13+）で切り替わる。既定は英語（日英以外の端末には英語が出る）。解決の仕組み（`UiText`・例外）は [architecture/i18n.md](architecture/i18n.md) の「UI の文言（i18n）」、決定は ADR 0006（通知の例外は ADR 0017）。
 
 - 文言は `app/src/main/res/values/strings.xml`（英語、既定）と `values-ja/strings.xml`（日本語）の**両方**に足す。片方だけだと lint の `MissingTranslation` でビルドが落ちる。`values/` には英語だけでは文脈が分からないキー（書式引数の意味、どの画面のどこか、`CONTEXT.md` の用語）に翻訳者向けの短いコメントを付け、書式引数は `%1$s` のように番号付きにし、数+単位（「3 回」「15 分」）は `<plurals>` にする
-- キーは `<area>_<what>` の snake_case。area は `common` / `connect` / `source_pick` / `smb_connect` / `library_pick` / `program_list` / `episode_list` / `episode_details` / `player` / `settings` / `sync` / `playback` / `auto`。英語の用語は `CONTEXT.md` の英語名（Program / Episode / Publisher / Pinned / Starred / Played …）に揃える
+- キーは `<area>_<what>` の snake_case。area は `common` / `connect` / `source_pick` / `smb_connect` / `library_pick` / `program_list` / `episode_list` / `episode_details` / `player` / `settings` / `sync` / `playback` / `auto` / `device_folder` / `storage` / `download` / `smb`（`smb_error_*`）。英語の用語は `CONTEXT.md` の英語名（Program / Episode / Publisher / Pinned / Starred / Played …）に揃える
 - Composable では `stringResource` / `pluralStringResource` で解決する。Composable の外で文言を作るときは `UiText` を返す
 - 日付（`2026-08-02`）・尺（`1:02:03`）・容量（`12.3 MB`）の書式は言語に依らず固定。言語で変わるのは区切り（`common_list_separator`「、」/ ", "）と単位だけ
 - テスト: `UiText` を返す関数は `assertEquals(UiText.Plural(R.plurals.sync_new_episodes, 5), actual)` の形で「どの文言がどの引数で選ばれたか」を比べる。並びや省略を見たいテスト（行の補足など）は Robolectric に `@Config(qualifiers = "ja")` を付け、`resolve(context)` した日本語で比べる

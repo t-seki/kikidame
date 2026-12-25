@@ -272,7 +272,7 @@ release ビルドは R8 と resource shrinking を有効にしている（APK �
 
 ### Google Play の審査用の音声
 
-Play の審査は、端末の中のフォルダのソースで受ける（ADR 0014）。審査する人の端末に音声ファイルがあるとは限らないので、小さな音声の zip を repo に置き、ログイン不要の raw の URL で渡す。
+Play の審査は、端末のフォルダを取得元にして受ける（ADR 0014）。審査する人の端末に音声ファイルがあるとは限らないので、小さな音声の zip を repo に置き、ログイン不要の raw の URL で渡す。
 
 - 置き場: `review/kikidame-review-audio.zip`（約 11 KB）。URL は `https://raw.githubusercontent.com/t-seki/kikidame/main/review/kikidame-review-audio.zip`
 - 中身: 展開すると `Radio/<配信元>/<番組>/<各回のファイル>` の形になる。配信元は架空の 1 つ、番組は 2 つ、各 2 回の数秒のビープ音（WAV）。展開して `Radio` を "Folder on this device" で選ぶと読める
