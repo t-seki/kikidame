@@ -40,10 +40,12 @@ class ProgramImageTest : RefreshTestBase() {
     class CountingSource(private val inner: SourceGateway) : SourceGateway by inner {
         val imageFetches = ArrayList<String>()
         var imageFailure: Exception? = null
+        /** 番組を限って失敗させる。 */
+        val imageFailures = HashMap<String, Exception>()
 
         override suspend fun fetchProgramImage(programId: SourceItemId): ByteArray? {
             imageFetches += programId.value
-            imageFailure?.let { throw it }
+            (imageFailures[programId.value] ?: imageFailure)?.let { throw it }
             return inner.fetchProgramImage(programId)
         }
     }
@@ -86,6 +88,7 @@ class ProgramImageTest : RefreshTestBase() {
         assertNull(shared.fetchProgramImage(SourceItemId("TBSラジオ")), "not a program id")
     }
 
+    /** Given 画像の版が前の同期と同じでファイルもある、When 同期する、Then 画像を取り直さない。 */
     @Test
     fun syncKeepsTheImageAndFetchesItOnlyWhenItChanges() = runTest {
         signIn()
@@ -206,30 +209,46 @@ class ProgramImageTest : RefreshTestBase() {
         assertContentEquals(jpeg, File(assertNotNull(program("A").image).path).readBytes())
     }
 
-    /** 取得元に届かない・認証が通らないときは、残りの番組の画像を取りに行かない（同期は通り、前の画像は残る）。ほかの失敗はその番組だけ飛ばす。 */
+    /** Given ある番組の画像の取得が失敗する（届かない・認証のほかの失敗）、When 同期する、Then その番組は前の画像のまま、ほかの番組の画像はそろい、同期は成功する。 */
+    @Test
+    fun otherFetchFailureOnOneProgramLeavesTheOthersUpToDate() = runTest {
+        signIn()
+        for (p in listOf("A", "B", "C")) {
+            folder.put("TBSラジオ/$p/2026-09-18.m4a")
+            folder.put("TBSラジオ/$p/folder.jpg", jpeg)
+        }
+        repo.refresh()
+        val before = assertNotNull(program("B").image)
+
+        for (p in listOf("A", "B", "C")) folder.put("TBSラジオ/$p/folder.jpg", newer, MemoryFolderTree.EPOCH + 1.hours)
+        source.imageFailures["TBSラジオ/B"] = SourceException.Failed("broken", null)
+        repo.refresh()
+
+        assertEquals(before, program("B").image)
+        assertContentEquals(jpeg, File(before.path).readBytes())
+        for (p in listOf("A", "C")) assertContentEquals(newer, File(assertNotNull(program(p).image).path).readBytes())
+    }
+
+    /** Given 画像の取得で取得元に届かない、When 同期する、Then 残りの番組の画像は取りに行かず前の画像のまま、同期は成功する（認証が通らないときも同じ）。 */
     @Test
     fun unreachableOrUnauthorizedStopsTheRemainingImageFetches() = runTest {
         signIn()
-        for (p in listOf("A", "B", "C")) folder.put("TBSラジオ/$p/2026-09-18.m4a")
+        for (p in listOf("A", "B", "C")) {
+            folder.put("TBSラジオ/$p/2026-09-18.m4a")
+            folder.put("TBSラジオ/$p/folder.jpg", jpeg)
+        }
         repo.refresh()
-        for (p in listOf("A", "B", "C")) folder.put("TBSラジオ/$p/folder.jpg", jpeg)
+        val before = listOf("A", "B", "C").map { assertNotNull(program(it).image) }
+        for (p in listOf("A", "B", "C")) folder.put("TBSラジオ/$p/folder.jpg", newer, MemoryFolderTree.EPOCH + 1.hours)
 
         for (failure in listOf(SourceException.Unreachable(IOException("unreachable")), SourceException.Unauthorized())) {
             source.imageFetches.clear()
             source.imageFailure = failure
             repo.refresh()
             assertEquals(listOf("TBSラジオ/A"), source.imageFetches, "stops after ${failure::class.simpleName}")
+            assertEquals(before, listOf("A", "B", "C").map { program(it).image })
+            for (image in before) assertContentEquals(jpeg, File(image.path).readBytes())
         }
-
-        source.imageFetches.clear()
-        source.imageFailure = SourceException.Failed("broken", null)
-        repo.refresh()
-        assertEquals(listOf("TBSラジオ/A", "TBSラジオ/B", "TBSラジオ/C"), source.imageFetches)
-        for (p in listOf("A", "B", "C")) assertNull(program(p).image)
-
-        source.imageFailure = null
-        repo.refresh()
-        for (p in listOf("A", "B", "C")) assertNotNull(program(p).image)
     }
 
     /** 「この番組を削除」は、その番組の画像のファイルもすぐ消す（ADR 0009 の決定 2）。 */
@@ -251,7 +270,10 @@ class ProgramImageTest : RefreshTestBase() {
         assertTrue(File(a.path).exists())
     }
 
-    /** どの番組の行からも指されていない画像のファイル（消している最中に止まった残りなど）は、全走査の最後に消える。 */
+    /**
+     * Given どの番組からも指されていない画像のファイルがある、When 全体の同期が終わる、Then そのファイルが消える
+     * （消している最中に止まった残りなど）。
+     */
     @Test
     fun orphanImagesArePrunedByTheScan() = runTest {
         signIn()

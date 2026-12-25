@@ -150,8 +150,8 @@
 番組の画像（`CONTEXT.md`）を同期で取得元から取り、アプリの領域にファイルで持つ（ADR 0009）。表示は手元のファイルだけを読む。
 
 - **口の形**: `SourceProgram.image`（`SourceImage(version)`。取得元に画像が無ければ null）に画像の版だけを載せ、中身は `SourceGateway.fetchProgramImage(programId)` で別に取る。
-  取り直すかを決めるのは取り込みの側（`RoomLibraryRefreshRepository.updateImages`）で、取得元は前の画像の版を知らなくてよい。Jellyfin は Primary の ImageTag を画像の版にして同じ口に載る（`JellyfinSource.fetchProgramImage` → `JellyfinGateway.fetchProgramImage`）。ImageTag が変わらなければ取り直さない（`JellyfinProgramImageTest`）
-- **取り込み**: 番組ごとの取り込み（全走査の途中、`ScanListener.onProgramScanned`）・全走査の最後の取り込み・1 番組の同期のどれでも、同期（削除・予約）の後に `updateImages` を回す。
+  取り直すかを決めるのは取り込みの側（`ProgramImageSync.update`）で、取得元は前の画像の版を知らなくてよい。Jellyfin は Primary の ImageTag を画像の版にして同じ口に載る（`JellyfinSource.fetchProgramImage` → `JellyfinGateway.fetchProgramImage`）。ImageTag が変わらなければ取り直さない（`JellyfinProgramImageTest`）
+- **取り込み**: 番組ごとの取り込み（全走査の途中、`ScanListener.onProgramScanned`）・全走査の最後の取り込み・1 番組の同期のどれでも、同期（削除・予約）の後に `ProgramImageSync.update` を回す。
   新しい回の無い番組は途中の取り込みに流れないので、最後の取り込みで取る。画像の版が行（`imageVersion`）と同じで、ファイルがあるか `imagePath` が null（その画像の版は画像なしと分かっている）なら取らない。違えば取り、新しい名前のファイルに書いてから行を書き換え、前のファイルを消す。
   取得元に画像が無ければ（`folder.jpg` が消えた）ファイルを消して行を null にする。
   `folder.jpg` が 10 MiB（`SharedFolderSource.MAX_PROGRAM_IMAGE_BYTES`）を超えるときは、`fetchProgramImage` が読まずに null を返し、画像なしとして扱う。手元に画像のファイルがあれば消し、行には画像の版だけを書く（`imagePath` は null）。同じ画像の版の間は同期のたびに取り直さず、ファイルが変われば（画像の版が変われば）取り直す（一覧の後に `folder.jpg` が消えて null が返ったときも同じ扱い）。取得・書き込みに失敗したら、その番組は前の画像のまま残して同期を続ける（画像の版を書かないので、次の同期で取り直す）。取得元に届かない（`SourceException.Unreachable`）・認証が通らない（`Unauthorized`）ときは、その回の残りの番組の画像の取得を打ち切る（残りも前の画像のまま）
@@ -159,7 +159,7 @@
   画像を取るのは画像の版が変わった番組だけだが、画像を取る仕組みを入れた直後の最初の同期では、`folder.jpg` を持つ番組の数だけ接続を張る（何本までなら困らないかは測っていない。未確認）
 - **置き場**: `filesDir/program_images/<番組のローカル ID>-<画像の版の SHA-256 の頭 16 桁>.img`（`ProgramImageFiles`）。画像が変わると名前も変わるので、Coil のメモリのキャッシュがパスで引いても古い画像を出さない。
   一時ファイルに書いてから名前を変える。「この番組を手元から削除」（`RoomDownloadRepository.removeProgram`）は、行を消す前に `imagePath` を取り、行を消した後にそのファイルを消す（消せなくても削除は止めない）。全走査の最後に、どの行からも指されていないファイル（消せずに残ったものなど）を孤児として消す。
-  「取得元を変える」（`RoomLocalDataReset`）は全部消す。ファイルの書き込み・消去と行の更新は `RoomLibraryRefreshRepository` の中の `Mutex` で 1 つずつ行う
+  「取得元を変える」（`RoomLocalDataReset`）は全部消す。全走査の最後の孤児の削除は `ProgramImageSync.prune`。同期でのファイルの書き込み・消去と行の更新（`update` と `prune`）は `ProgramImageSync` の中の `Mutex` で 1 つずつ行う
 - **表示**: Coil（`coil-compose`、Apache-2.0）の `AsyncImage` に手元のファイルを渡す（`ui/ProgramImage.kt` の `ProgramImageView`）。出す場所と切り抜き方は [ui.md](../ui.md)。ミニプレイヤーは `MiniPlayerViewModel.programImage` が聴いている回の番組を購読して引く（`NowPlayingState` は画像を持たない）。
   プレビューは `ProgramImagePreview`（Coil の `LocalAsyncImagePreviewHandler`）で単色に差し替える
 - **回の画像と再生まわり**: 回の画像（各回のファイルに埋め込まれた画像）は走査では読まず、再生に入った回の分だけ `EpisodeImage`（`MediaMetadataRetriever.embeddedPicture`。無ければ番組の画像のファイル）が読む。

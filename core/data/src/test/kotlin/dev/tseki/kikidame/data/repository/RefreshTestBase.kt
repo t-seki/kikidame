@@ -50,7 +50,7 @@ abstract class RefreshTestBase : RoomTestBase() {
     protected val shareStatus by lazy { PlaybackShareStatusStore(testDataStore(File(tmp.root, "share").apply { mkdirs() }, scope), store) }
     protected val sharing by lazy { PlaybackSharing(db, sharingGateway, store, clock, shareStatus) }
 
-    protected fun refreshRepository(source: SourceGateway) = RoomLibraryRefreshRepository(db, store, source, downloads, clock, images, sharing)
+    protected fun refreshRepository(source: SourceGateway) = RoomLibraryRefreshRepository(db, store, source, downloads, clock, ProgramImageSync(db, source, images), sharing)
 
     /**
      * 取得元の回。[published] は日付だけ（その日の 0 時 UTC）か Instant の形。
