@@ -25,10 +25,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.tseki.kikidame.MainActivity
 import dev.tseki.kikidame.R
 import dev.tseki.kikidame.di.ApplicationScope
-import dev.tseki.kikidame.data.db.SharedPlaybackRow
 import dev.tseki.kikidame.data.repository.PlaybackSharing
 import dev.tseki.kikidame.domain.AppSettingsRepository
-import dev.tseki.kikidame.domain.EpisodeId
 import dev.tseki.kikidame.domain.EpisodeWithState
 import dev.tseki.kikidame.domain.LibraryRepository
 import dev.tseki.kikidame.domain.PlaybackRules
@@ -65,7 +63,7 @@ class PlaybackService : MediaLibraryService() {
     private var session: MediaLibrarySession? = null
     private var positionPersister: PositionPersister? = null
     private var resumeOnTransition: ResumeOnTransition? = null
-    private var sharePusher: PlaybackSharePusher<SharedPlaybackRow>? = null
+    private var sharePusher: PlaybackSharePusher? = null
     /** セッションに渡した包み（[ReadBeforePlayPlayer]）の中の ExoPlayer。リスナーはこちらに付ける。 */
     private var exoPlayer: ExoPlayer? = null
     private var noisyReceiver: BroadcastReceiver? = null
@@ -154,9 +152,7 @@ class PlaybackService : MediaLibraryService() {
             scope = scope,
             sendScope = applicationScope,
             pending = playbackSharing.observePending(),
-            key = { it.episodeId to it.state?.updatedAt },
-            episodeOf = { EpisodeId(it.episodeId) },
-            send = { rows, except -> playbackSharing.sendPending(rows, except) },
+            send = { pending, except -> playbackSharing.sendPending(pending, except) },
         ).also { it.attach() }
         nowPlayingListener = nowPlaying.listener(player, scope).also(player::addListener)
         // 回の画像: 聴く回に替わるたび、埋め込み画像（無ければ番組の画像）を現在の項目に載せる
