@@ -4,7 +4,7 @@
 
 ## Jellyfin
 
-- Jellyfin **10.10 以上**を対象（10.10.7 / 12.0.0 はコンテナと統合テスト、10.11 は実機で確認。`scripts/jellyfin-testserver.sh` と [development.md](./development.md) の「テスト用 Jellyfin サーバ」を参照。レガシー認証は使わない）
+- Jellyfin **10.10 以上**を対象（10.10.7 / 10.11.11 / 12.0.0 はコンテナと統合テストで確認。10.11 は実機でも確認。`scripts/jellyfin-testserver.sh` と [development.md](./development.md) の「テスト用 Jellyfin サーバ」を参照。レガシー認証は使わない）
 - 音声は**ブックのライブラリ**（コンテンツの種類「ブック」）か**音楽ライブラリ**として取り込まれていること。勧めるのはブックのライブラリ。再生位置と再生済みを Jellyfin を通してほかの端末や Jellyfin Web と分け合う機能（再生の共有。下）は、ブックのライブラリでだけ行う。音楽ライブラリも使えるが、再生位置と再生済みは手元だけで持つ。アプリはこう読み替える:
 
   | Jellyfin（ブックのライブラリ） | Jellyfin（音楽ライブラリ） | アプリ内 |
