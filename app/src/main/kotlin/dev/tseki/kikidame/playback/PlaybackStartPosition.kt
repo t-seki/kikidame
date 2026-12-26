@@ -89,7 +89,10 @@ class PlaybackStartPosition(
     /** 最後の遷移で入った回。差し替えの遷移が、別の回に入ったのか、同じ回の項目を差し替えただけかを見分ける。 */
     private var entered: EpisodeId? = null
 
-    /** 最後の遷移で今の回に入った後に、手元の保存位置・取得元の位置への移動のほかで、中の [player] がシークされた。 */
+    /**
+     * 最後の遷移で今の回に入った後に、中の [player] がシークされた。遷移の側が自分で移った分（[seeking]）は除く。
+     * ▶ の読み込みが採った位置へ移った分は数える。
+     */
     private var movedSinceEntered = false
 
     /** 遷移の側がシークしている最中。discontinuity は [Player.seekTo] の中で届くので、その間のものは [movedSinceEntered] に数えない。 */
@@ -169,6 +172,7 @@ class PlaybackStartPosition(
             if (taken != null && !movedSincePlay && EpisodeMediaItems.episodeId(player.currentMediaItem) == episodeId) {
                 val runtime = EpisodeMediaItems.runtimeOf(player.currentMediaItem)
                 val resume = if (runtime != null) PlaybackRules.resumePosition(taken.position, runtime) else taken.position
+                // moveTo は使わない。このシークは movedSinceEntered に数えさせ、後から終わる手元の読み出しに上書きさせない
                 player.seekTo(resume.inWholeMilliseconds)
             }
             player.playWhenReady = true
