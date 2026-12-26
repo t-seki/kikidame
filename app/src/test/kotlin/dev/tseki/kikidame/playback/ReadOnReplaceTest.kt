@@ -31,7 +31,7 @@ import kotlin.time.Instant
 
 /**
  * 再生の共有（ADR 0010 の決定 5、ADR 0018）の読み込みを、回を開く場面ごとに数える。
- * 再生サービスと同じく、セッションに渡す包み（[ReadBeforePlayPlayer]）と、中の ExoPlayer に付けた [ResumeOnTransition] をつなぐ。
+ * 再生サービスと同じく [PlaybackStartPosition] を作る。
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -72,10 +72,9 @@ class ReadOnReplaceTest {
     }
 
     /** [ids] を積んで先頭の回を用意し、包みを返す。読み込みとシークの記録はここから始める。 */
-    private fun TestScope.load(vararg ids: Long, playing: Boolean): ReadBeforePlayPlayer {
+    private fun TestScope.load(vararg ids: Long, playing: Boolean): PlaybackStartPosition {
         val refresh: suspend (EpisodeId) -> PlaybackState? = { id -> reads += id; answers[id]?.await() }
-        val player = ReadBeforePlayPlayer(inner, this, refresh)
-        ResumeOnTransition(inner, InMemoryPlaybackStateRepository(Clock.System), this, session = player, refresh = refresh).attach()
+        val player = PlaybackStartPosition(inner, InMemoryPlaybackStateRepository(Clock.System), this, refresh)
         player.setMediaItems(items(*ids), 0, 0)
         player.prepare()
         if (playing) player.play()
@@ -174,7 +173,7 @@ class ReadOnReplaceTest {
         assertTrue(inner.playWhenReady)
     }
 
-    /** ADR 0019: 一時停止中に次へ・前へで回を移っても遷移の時点では読まず、続く ▶ で 1 回だけ読む。 */
+    /** Given 鳴らしていない、When 別の回へ移る、Then その時点では取得元を読まず、▶ のときに 1 回だけ読む（ADR 0019）。 */
     @Test
     fun movingWhilePausedThenPlayingReadsOnce() = runTest(StandardTestDispatcher()) {
         val player = load(1, 2, playing = false)

@@ -33,10 +33,10 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
- * 遷移で入った回の手元の保存位置への移動（[ResumeOnTransition]）は、DB を読み終える前に誰か（▶ の読み込み [ReadBeforePlayPlayer]、
+ * 遷移で入った回の手元の保存位置への移動は、DB を読み終える前に誰か（▶ の読み込み、
  * 人のシーク）が位置を動かしていたら行わない。DB の読み出しと取得元の読み込みのどちらが先に終わっても、▶ で採った取得元の位置で鳴る。
  * 取得元の読み込みを待っている間に人が動かした位置も、取得元の位置で上書きしない（ADR 0020）。
- * 再生サービスと同じく、セッションに渡す包みと、中の ExoPlayer に付けた [ResumeOnTransition] をつなぐ。
+ * 再生サービスと同じく [PlaybackStartPosition] を作る。
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -92,11 +92,10 @@ class LocalSeekAfterMovedTest {
     }
 
     /** 回 1・2 を積み、回 1 で止めておく（または鳴らしておく）。シークの記録はここから始める。 */
-    private fun TestScope.load(playing: Boolean): ReadBeforePlayPlayer {
+    private fun TestScope.load(playing: Boolean): PlaybackStartPosition {
         stored.states.value = mapOf(EpisodeId(1) to state(1, localPosition), EpisodeId(2) to state(2, localPosition))
         val refresh: suspend (EpisodeId) -> PlaybackState? = { id -> answers[id]?.await() }
-        val player = ReadBeforePlayPlayer(inner, this, refresh)
-        ResumeOnTransition(inner, repository, this, session = player, refresh = refresh).attach()
+        val player = PlaybackStartPosition(inner, repository, this, refresh)
         player.setMediaItems(items(1, 2), 0, localPosition.inWholeMilliseconds)
         player.prepare()
         if (playing) player.play()
@@ -111,7 +110,10 @@ class LocalSeekAfterMovedTest {
         return player
     }
 
-    /** 直した穴: 一時停止中に同じ並びの回を開いてすぐ ▶ し、取得元の読み込みが DB の読み出しより先に終わっても、取得元の位置で鳴る。 */
+    /**
+     * Given 一時停止中に別の回へ移り、すぐ ▶ を押す、When 取得元の読み込みが手元の保存位置の読み出しより先に終わる、
+     * Then 取得元の位置から鳴り、手元の位置で上書きされない（同じ並びの回を開いて移る場合）。
+     */
     @Test
     fun openingWhilePausedThenPlayingKeepsTheServerPositionWhenTheReadFinishesFirst() = runTest(StandardTestDispatcher()) {
         val player = load(playing = false)
@@ -162,7 +164,7 @@ class LocalSeekAfterMovedTest {
         assertEquals("2" to localPosition.inWholeMilliseconds, seeks.last())
     }
 
-    /** 一時停止中の次へも同じ道: 取得元の読み込みが先に終わっても、取得元の位置で鳴る。 */
+    /** 上と同じシナリオを、一時停止中の次へで移る場合で。 */
     @Test
     fun movingNextWhilePausedThenPlayingKeepsTheServerPositionWhenTheReadFinishesFirst() = runTest(StandardTestDispatcher()) {
         val player = load(playing = false)
@@ -291,7 +293,9 @@ class LocalSeekAfterMovedTest {
         assertEquals("3" to userPosition.inWholeMilliseconds, seeks.last())
     }
 
-    /** 今と変わらない: 誰も動かしていなければ、手元の保存位置へ移った後でも取得元の位置へ移る。 */
+    /**
+     * Given 鳴らしている、When 次の回へ移る、Then 手元の保存位置から止まらずに鳴り、取得元の値を採ると決まったらその位置へ移る。
+     */
     @Test
     fun theServerPositionIsTakenWhenNobodyMoved() = runTest(StandardTestDispatcher()) {
         val player = load(playing = true)
@@ -300,10 +304,12 @@ class LocalSeekAfterMovedTest {
         player.seekToNextMediaItem()
         settle()
         assertEquals("2" to localPosition.inWholeMilliseconds, seeks.last())
+        assertTrue(inner.playWhenReady, "playing while reading")
         read.complete(state(2, serverPosition))
         settle()
 
         assertEquals("2" to serverPosition.inWholeMilliseconds, seeks.last())
+        assertTrue(inner.playWhenReady)
     }
 
     /** ADR 0020: 読んでいる間に別の回へ移って戻ったのは「動かした」に数えない。前の読み込みで採った位置へ移る。 */

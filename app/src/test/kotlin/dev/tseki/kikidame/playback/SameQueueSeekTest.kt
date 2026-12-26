@@ -11,6 +11,7 @@ import androidx.media3.test.utils.TestExoPlayerBuilder
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.tseki.kikidame.testing.InMemoryPlaybackStateRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,15 +22,16 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
+import kotlin.time.Clock
 
-/** セッションに渡すプレイヤー（[ReadBeforePlayPlayer]）は、今のキューと同じ並びの `setMediaItems` を、差し替えずに seek に替える。 */
+/** セッションに渡すプレイヤー（[PlaybackStartPosition]）は、今のキューと同じ並びの `setMediaItems` を、差し替えずに seek に替える。 */
 @RunWith(AndroidJUnit4::class)
 class SameQueueSeekTest {
     private val inner: ExoPlayer = TestExoPlayerBuilder(ApplicationProvider.getApplicationContext())
         .setMediaSourceFactory(FakeMediaSourceFactory())
         .build()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val player = ReadBeforePlayPlayer(inner, scope) { null }
+    private val player = PlaybackStartPosition(inner, InMemoryPlaybackStateRepository(Clock.System), scope) { null }
 
     /** 中の ExoPlayer の遷移の理由と、キューの差し替え・増減の回数。 */
     private val transitions = mutableListOf<Int>()

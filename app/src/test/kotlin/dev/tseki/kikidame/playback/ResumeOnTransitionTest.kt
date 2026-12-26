@@ -34,7 +34,7 @@ class ResumeOnTransitionTest {
     fun seeksToSavedPositionOnNext() = runTest(StandardTestDispatcher()) {
         repo.states.value = mapOf(EpisodeId(2) to PlaybackState(EpisodeId(2), 7.minutes, played = false, updatedAt = now))
         player.setPlaylist(listOf(item(1), item(2)), listOf(runtime.inWholeMilliseconds, runtime.inWholeMilliseconds))
-        ResumeOnTransition(player, repo, this).attach()
+        PlaybackStartPosition(player, repo, this) { null }
         player.seekToNextMediaItem()
         player.update { }
         runCurrent()
@@ -46,7 +46,7 @@ class ResumeOnTransitionTest {
     fun startsFromBeginningWhenSavedPositionIsNearEnd() = runTest(StandardTestDispatcher()) {
         repo.states.value = mapOf(EpisodeId(2) to PlaybackState(EpisodeId(2), 29.minutes, played = true, updatedAt = now))
         player.setPlaylist(listOf(item(1), item(2)), listOf(runtime.inWholeMilliseconds, runtime.inWholeMilliseconds))
-        ResumeOnTransition(player, repo, this).attach()
+        PlaybackStartPosition(player, repo, this) { null }
         player.seekToNextMediaItem()
         player.update { }
         runCurrent()
@@ -59,7 +59,7 @@ class ResumeOnTransitionTest {
         repo.states.value = mapOf(EpisodeId(2) to PlaybackState(EpisodeId(2), 7.minutes, played = false, updatedAt = now))
         player.setPlaylist(listOf(item(1), item(2)), listOf(runtime.inWholeMilliseconds, runtime.inWholeMilliseconds))
         val reads = ArrayList<EpisodeId>()
-        ResumeOnTransition(player, repo, this) { id -> reads += id; PlaybackState(id, 12.minutes, played = false, updatedAt = now) }.attach()
+        PlaybackStartPosition(player, repo, this) { id -> reads += id; PlaybackState(id, 12.minutes, played = false, updatedAt = now) }
         player.play()
         player.seekToNextMediaItem()
         player.update { }
@@ -73,7 +73,7 @@ class ResumeOnTransitionTest {
     fun movesToTheStartWhenTheServerValueIsTaken() = runTest(StandardTestDispatcher()) {
         repo.states.value = mapOf(EpisodeId(2) to PlaybackState(EpisodeId(2), 7.minutes, played = false, updatedAt = now))
         player.setPlaylist(listOf(item(1), item(2)), listOf(runtime.inWholeMilliseconds, runtime.inWholeMilliseconds))
-        ResumeOnTransition(player, repo, this) { id -> PlaybackState(id, 29.minutes, played = true, updatedAt = now) }.attach()
+        PlaybackStartPosition(player, repo, this) { id -> PlaybackState(id, 29.minutes, played = true, updatedAt = now) }
         player.play()
         player.seekToNextMediaItem()
         player.update { }
@@ -87,7 +87,7 @@ class ResumeOnTransitionTest {
         repo.states.value = mapOf(EpisodeId(2) to PlaybackState(EpisodeId(2), 7.minutes, played = false, updatedAt = now))
         player.setPlaylist(listOf(item(1), item(2)), listOf(runtime.inWholeMilliseconds, runtime.inWholeMilliseconds))
         val reads = ArrayList<EpisodeId>()
-        ResumeOnTransition(player, repo, this) { id -> reads += id; PlaybackState(id, 12.minutes, played = false, updatedAt = now) }.attach()
+        PlaybackStartPosition(player, repo, this) { id -> reads += id; PlaybackState(id, 12.minutes, played = false, updatedAt = now) }
         player.seekToNextMediaItem()
         player.update { }
         runCurrent()
@@ -98,7 +98,7 @@ class ResumeOnTransitionTest {
     @Test
     fun ignoresPlaylistChange() = runTest(StandardTestDispatcher()) {
         repo.states.value = mapOf(EpisodeId(1) to PlaybackState(EpisodeId(1), 7.minutes, played = false, updatedAt = now))
-        ResumeOnTransition(player, repo, this).attach()
+        PlaybackStartPosition(player, repo, this) { null }
         player.setPlaylist(listOf(item(1)), listOf(runtime.inWholeMilliseconds))
         runCurrent()
         player.update { }

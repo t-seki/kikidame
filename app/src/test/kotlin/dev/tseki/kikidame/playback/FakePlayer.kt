@@ -22,7 +22,7 @@ class FakePlayer : SimpleBasePlayer(Looper.getMainLooper()) {
     }
     /**
      * 状態を変更して通知を流し切る。前のシーク（[handleSeek]）の discontinuity は通知済みなので消す
-     * （消さないと、更新のたびに同じシークが出直す。[ResumeOnTransition] はシークを数える）。
+     * （消さないと、更新のたびに同じシークが出直す。[PlaybackStartPosition] はシークを数える）。
      */
     fun update(block: State.Builder.() -> Unit) {
         state = state.buildUpon().clearPositionDiscontinuity().apply(block).build()

@@ -10,7 +10,7 @@ import javax.inject.Inject
  * 保存位置の規則（[PlaybackRules.resumePosition]）で始める。
  * 再生画面（`PlayerViewModel.open`）と、サービスの Auto での選択（`onSetMediaItems`）・再開（`onPlaybackResumption`）が使う。
  * 積んだ後の手元の回の増減は [QueueFollower] が映す。
- * プレイヤーには触らない（組んだキューを今のキューと比べて、差し替えずに `seekTo` で済ますのは、セッションのプレイヤー [ReadBeforePlayPlayer]）。
+ * プレイヤーには触らない（組んだキューを今のキューと比べて、差し替えずに `seekTo` で済ますのは、セッションのプレイヤー [PlaybackStartPosition]）。
  */
 class ProgramQueue @Inject constructor(
     private val library: LibraryRepository,

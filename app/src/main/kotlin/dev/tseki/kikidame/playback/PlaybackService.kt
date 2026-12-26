@@ -62,9 +62,9 @@ class PlaybackService : MediaLibraryService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var session: MediaLibrarySession? = null
     private var positionPersister: PositionPersister? = null
-    private var resumeOnTransition: ResumeOnTransition? = null
+    private var startPosition: PlaybackStartPosition? = null
     private var sharePusher: PlaybackSharePusher? = null
-    /** セッションに渡した包み（[ReadBeforePlayPlayer]）の中の ExoPlayer。リスナーはこちらに付ける。 */
+    /** セッションに渡した包み（[PlaybackStartPosition]）の中の ExoPlayer。リスナーはこちらに付ける。 */
     private var exoPlayer: ExoPlayer? = null
     private var noisyReceiver: BroadcastReceiver? = null
     private var nowPlayingListener: Player.Listener? = null
@@ -115,9 +115,10 @@ class PlaybackService : MediaLibraryService() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        // セッションには、▶ の直前に取得元の値を読み（再生の共有、ADR 0010）、今のキューと同じ並びの setMediaItems を seek に替える
-        // プレイヤーを渡す。ほかの部品は ExoPlayer を直接見る
-        val sessionPlayer = ReadBeforePlayPlayer(player, scope, playbackSharing::refreshBeforePlay)
+        // セッションには、回を再生し始める位置を決め（手元の保存位置と、再生の共有の取得元の値。ADR 0010）、今のキューと同じ並びの
+        // setMediaItems を seek に替えるプレイヤーを渡す。ほかの部品は ExoPlayer を直接見る
+        val sessionPlayer = PlaybackStartPosition(player, playbackStateRepository, scope, playbackSharing::refreshBeforePlay)
+            .also { startPosition = it }
         // ▶ の直前の読み込みを待っている間に出力先が外れたら、待っていた ▶ を取り消す。鳴っている最中は ExoPlayer の
         // setHandleAudioBecomingNoisy(true) に任せる（sessionPlayer は待っていなければ何もしない）
         noisyReceiver = object : BroadcastReceiver() {
@@ -142,10 +143,8 @@ class PlaybackService : MediaLibraryService() {
                 ),
             )
             .build()
-        val resume = ResumeOnTransition(player, playbackStateRepository, scope, session = sessionPlayer, refresh = playbackSharing::refreshBeforePlay)
-        positionPersister = PositionPersister(player, playbackStateRepository, clock, scope, applicationScope, isResumePending = resume::isResumePending)
+        positionPersister = PositionPersister(player, playbackStateRepository, clock, scope, applicationScope, isResumePending = sessionPlayer::isResumePending)
             .also { it.attach() }
-        resumeOnTransition = resume.also { it.attach() }
         // 再生の共有: 一時停止・停止・回の終わり・再生済みの手動切替の後に、未送信の回を送る（鳴っている回は除く）
         sharePusher = PlaybackSharePusher(
             player = player,
@@ -180,7 +179,7 @@ class PlaybackService : MediaLibraryService() {
         episodeImageAttacher?.detach()
         queueFollower?.detach()
         positionPersister?.detach()
-        resumeOnTransition?.detach()
+        startPosition?.detach()
         sharePusher?.detach()
         noisyReceiver?.let(::unregisterReceiver)
         noisyReceiver = null
@@ -190,7 +189,7 @@ class PlaybackService : MediaLibraryService() {
             removeListener(errorListener)
         }
         session?.run {
-            // player はセッションに渡した包み（ReadBeforePlayPlayer）。包みを放してから、中の ExoPlayer も放す（放し済みなら何もしない）
+            // player はセッションに渡した包み（PlaybackStartPosition）。包みを放してから、中の ExoPlayer も放す（放し済みなら何もしない）
             player.release()
             release()
         }
@@ -214,7 +213,7 @@ class PlaybackService : MediaLibraryService() {
          * Auto で各回を選ぶと、その 1 件だけが `setMediaItems` で来る。アプリの再生画面（`PlayerViewModel.open`）と同じく、
          * 番組の手元にある回を古い順に全部積み、その回から、保存位置の規則（[PlaybackRules.resumePosition]）で始める（[ProgramQueue]）。
          * それ以外（複数件・開始位置の指定あり）は来たものを解決し、項目が落ちたら開始の index を目当ての回に付け直す
-         * （[MediaItemResolver]）。どちらの結果も、今のキューと同じ並びなら、セッションのプレイヤーが seek に替える（[ReadBeforePlayPlayer]）。
+         * （[MediaItemResolver]）。どちらの結果も、今のキューと同じ並びなら、セッションのプレイヤーが seek に替える（[PlaybackStartPosition]）。
          */
         override fun onSetMediaItems(
             mediaSession: MediaSession,
