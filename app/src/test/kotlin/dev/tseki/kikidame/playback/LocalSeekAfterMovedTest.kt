@@ -5,7 +5,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.test.utils.FakeMediaSourceFactory
 import androidx.media3.test.utils.TestExoPlayerBuilder
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import androidx.test.core.app.ApplicationProvider
@@ -44,13 +43,13 @@ import kotlin.time.Instant
 class LocalSeekAfterMovedTest {
     private val now = Instant.parse("2026-12-01T00:00:00Z")
     private val inner: ExoPlayer = TestExoPlayerBuilder(ApplicationProvider.getApplicationContext())
-        .setMediaSourceFactory(FakeMediaSourceFactory())
+        .setMediaSourceFactory(longFakeMediaSourceFactory())
         .build()
     private val runtime = 30.minutes
     private val localPosition = 8.seconds
     private val serverPosition = 3.seconds
 
-    /** 人がシークバーで動かした先。ExoPlayer の試しの音源は 10 秒なので、位置はどれもその内に置く。 */
+    /** 人がシークバーで動かした先。 */
     private val userPosition = 6.seconds
 
     /** 手元の保存位置。回 1・2 とも [localPosition]。 */
