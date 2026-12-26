@@ -2,6 +2,8 @@
 
 English: [README.md](./README.md)
 
+紹介ページ: <https://kikidame.tseki.net/>
+
 kikidame は、録り溜めた**ラジオ番組**を手元で聴くための Android アプリです。録音を Jellyfin サーバー・NAS の共有フォルダ・端末のフォルダのどれかに置いている人に向けて作っています。ポッドキャストのファイルも使えます。
 
 録音を置いている場所を、このアプリでは「取得元」と呼びます。

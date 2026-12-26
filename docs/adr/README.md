@@ -22,3 +22,4 @@
 - [0018-read-shared-state-after-entering-an-episode-by-transition.md](0018-read-shared-state-after-entering-an-episode-by-transition.md) — 遷移で入った回（次へ・前へ・自動遷移・再生中の差し替え）は、鳴らしたまま取得元の値を読み、採ると決まったら移る（ADR 0010 の決定 5 の例外）
 - [0019-read-shared-state-on-play-when-entering-an-episode-while-paused.md](0019-read-shared-state-on-play-when-entering-an-episode-while-paused.md) — 鳴らしていないときの遷移では取得元の値を読まず、続く ▶ の 1 回にまかせる（ADR 0018 の一部を改める）。▶ の読み込みを待っている間は鳴らしているとみなす
 - [0020-keep-a-position-moved-while-reading-shared-state.md](0020-keep-a-position-moved-while-reading-shared-state.md) — 取得元の値を読み終える前に位置が動かされたら、動かした位置を優先し、取得元の位置へは移らない（ADR 0010・0018 の一部を改める）
+- [0021-landing-page-on-own-domain.md](0021-landing-page-on-own-domain.md) — 紹介ページは `https://kikidame.tseki.net/`（Cloudflare Workers）に置き、ソースはこの repo の `site/`。書体だけ Google Fonts から読み込む

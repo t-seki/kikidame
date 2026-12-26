@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#141210">
+<title>kikidame - 録り溜めたラジオ番組を手元で聴く Android アプリ</title>
+<meta name="description" content="録り溜めたラジオ番組を、スマホにダウンロードして聴く Android アプリです。回の入れ替えは、番組ごとのルールに任せられます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kikidame.tseki.net/">
+<meta property="og:title" content="kikidame - 録り溜めたラジオ番組を手元で聴く Android アプリ">
+<meta property="og:description" content="録り溜めたラジオ番組を、スマホにダウンロードして聴く Android アプリです。回の入れ替えは、番組ごとのルールに任せられます。">
+<meta property="og:image" content="https://kikidame.tseki.net/images/featureGraphic.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://kikidame.tseki.net/">
+<link rel="icon" type="image/png" href="images/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="w top"><a class="brand" href="#"><img src="images/icon.png" alt="" width="32" height="32">kikidame</a><a href="https://github.com/t-seki/kikidame">GitHub</a></header>
+
+<main>
+<div class="hero w">
+  <h1><span>手元にあるから、</span><span>いつでも聴ける</span></h1>
+  <p class="lead">kikidame は、録り溜めたラジオ番組をスマホにダウンロードして聴く Android アプリです。新しい回のダウンロードと古い回の削除は、番組ごとのルールに任せられます。</p>
+  <div class="btns"><a class="btn" href="#tester">テスターになる</a><a class="btn g" href="#requirements">必要なものを見る</a></div>
+</div>
+<div class="band"><div class="w"><div class="stage port">
+  <div class="phone side l"><img src="images/2.png" alt="番組の回の一覧の画面。ダウンロード済みの回と、まだの回が並びます" width="1080" height="1920"></div>
+  <div class="phone mid"><img src="images/1.png" alt="「続きから」の画面。途中まで聴いた回が、残り時間と一緒に並びます" width="1080" height="1920" fetchpriority="high"></div>
+  <div class="phone side r"><img src="images/3.png" alt="再生画面。倍速、スリープタイマー、10 秒の移動のボタンがあります" width="1080" height="1920"></div>
+</div></div></div>
+
+<section class="w" id="features" aria-label="kikidame でできること">
+  <div class="row">
+    <div class="txt"><h3>つながらなくても聴けます</h3>
+      <p>聴くのは、スマホにダウンロードした回です。ダウンロード済みの回なら、サーバーや NAS につながらない場所でも聴けます。</p></div>
+    <div class="vis"><div class="phone"><img src="images/2.png" alt="番組の回の一覧の画面。ダウンロード済みの回は明るく、まだの回は薄く表示されます" width="1080" height="1920" loading="lazy"></div></div>
+  </div>
+  <div class="row">
+    <div class="txt"><h3>残す回を、番組ごとに決められます</h3>
+      <p>「最新 N 回まで保持」と「再生済みなら削除」を番組ごとに決めると、回が自動で入れ替わります。取っておきたい回は、「固定」すればルールでは削除されません。</p></div>
+    <div class="vis"><div class="phone"><img src="images/4.png" alt="番組の同期の設定の画面。保持する回数と、再生済みの回を削除するかを選べます" width="1080" height="1920" loading="lazy"></div></div>
+  </div>
+  <div class="row">
+    <div class="txt"><h3>続きから聴いて、そのまま次の回へ</h3>
+      <p>途中まで聴いた回は、続きから再生します。聴き終えると、同じ番組のダウンロード済みの次の回へ進みます。</p></div>
+    <div class="vis"><div class="phone"><img src="images/3.png" alt="再生画面。途中の位置から再生しています" width="1080" height="1920" loading="lazy"></div></div>
+  </div>
+</section>
+
+<section class="extras"><div class="w">
+  <h2>ほかにできること</h2>
+  <dl>
+    <div><dt>車の画面で聴く</dt><dd>Android Auto に対応しています。車の画面で番組をたどって、ダウンロード済みの回を再生できます。</dd></div>
+    <div><dt>Jellyfin のほかの端末と、続きを分け合う</dt><dd>同じユーザーで Jellyfin にログインした端末と、再生位置と再生済みを分け合えます。使えるのは、Jellyfin のブックのライブラリだけです。</dd></div>
+    <div><dt>ポッドキャストのファイルも聴ける</dt><dd>保存してあるポッドキャストの音声ファイルも、ラジオ番組と同じように聴けます。</dd></div>
+    <div><dt>広告もトラッキングも無いアプリ</dt><dd>アプリに広告もトラッキングもありません。ソースコードを公開しているオープンソースです。<a href="https://github.com/t-seki/kikidame/blob/main/PRIVACY.md#プライバシー-ポリシー日本語">プライバシー ポリシー</a></dd></div>
+  </dl>
+</div></section>
+
+<section class="caution w" id="requirements"><div class="box">
+  <div><h2>使うのに必要なもの</h2>
+  <ul>
+    <li>Android 12 以上の端末</li>
+    <li>録音の置き場所。次のどれか 1 つです
+      <ul>
+        <li>Jellyfin（自分で立てるメディアサーバー）の 10.10 以上。<code>https://</code> でつながることが必須です</li>
+        <li>NAS の共有フォルダ（SMB）</li>
+        <li>端末のフォルダ</li>
+      </ul></li>
+    <li>NAS と端末のフォルダは、放送局 → 番組 → 各回の 3 段の構成にします。アプリでは、放送局のフォルダが並ぶ親のフォルダ（下の図の <code>Radio</code>）を選びます
+<pre class="tree">Radio  ← これを選ぶ
+└─ 放送局名
+   └─ 番組名
+      └─ 2026-11-05.m4a</pre></li>
+  </ul></div>
+  <div><h2>向かない使い方</h2>
+  <ul>
+    <li>音楽とオーディオブックには向きません。</li>
+    <li>録音の機能はありません。ラジオの録音には、同じ作者のツール <a href="https://rajikura.tseki.net/">rajikura</a> があります。rajikura で録ったファイルをそのまま読めるかは、まだ確かめられていません。</li>
+  </ul></div>
+</div></section>
+
+<section class="act" id="tester"><div class="w">
+  <h2>テスターの入り方</h2>
+  <p class="intro">Google Play での公開に向けて、クローズドテストをしています。今は、テスターになった人だけがインストールできます。</p>
+  <ol>
+    <li><a href="https://groups.google.com/g/kikidame-testers">Google グループに入る</a><span>誰でも入れます。</span></li>
+    <li><a href="https://play.google.com/apps/testing/dev.tseki.kikidame">オプトインする</a><span>オプトインは、テストへの参加の登録です。グループに入った後に開いてください。</span></li>
+    <li><a href="https://play.google.com/store/apps/details?id=dev.tseki.kikidame">Google Play から入れる</a><span>オプトインの後に開いてください。</span></li>
+    <li><b>取得元を選ぶ</b><span>アプリを開いて、録音の置き場所を選びます。アプリでは、これを「取得元」と呼びます。</span></li>
+  </ol>
+</div></section>
+
+<section class="extras"><div class="w">
+  <h2>テスターになる人へ</h2>
+  <dl>
+    <div><dt>14 日は、入れたままにしてください</dt><dd>Google Play で公開するには、12 人以上が 14 日以上続けてテストに参加することが必要です。</dd></div>
+    <div><dt>Jellyfin や NAS が無くても試せます</dt><dd>端末のフォルダに音声ファイルを置き、取得元に「端末のフォルダ」を選んでください。フォルダは、<a class="nw" href="#requirements">3 段の構成</a>にします。</dd></div>
+    <div><dt>同じ Google アカウントを使ってください</dt><dd>グループに入る、オプトインする、Google Play から入れる、の 3 つとも同じアカウントで進めてください。</dd></div>
+    <div><dt>感想を聞かせてください</dt><dd><a href="https://github.com/t-seki/kikidame/issues">GitHub の Issues</a> に書いてください。GitHub のアカウントが必要です。</dd></div>
+  </dl>
+</div></section>
+</main>
+<footer class="w links"><a href="https://github.com/t-seki/kikidame/blob/main/PRIVACY.md#プライバシー-ポリシー日本語">プライバシー ポリシー</a><a href="https://github.com/t-seki/kikidame">GitHub</a><a href="https://github.com/t-seki/kikidame/blob/main/README.md" hreflang="en" lang="en">English README</a><a href="https://www.tseki.net/">tseki</a></footer>
+</body>
+</html>
