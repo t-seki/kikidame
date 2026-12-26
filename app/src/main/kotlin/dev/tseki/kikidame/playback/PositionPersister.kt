@@ -19,6 +19,7 @@ import kotlin.time.Duration.Companion.seconds
  * 一時停止・停止（`isPlaying` が false になったとき）、回の切替（前の回の位置）、
  * 再生終了、再生中 [SAVE_INTERVAL] ごと、そして [detach]（サービス破棄。再生中でも保存する）。
  * ただしリポジトリは、行が無く聴き始めてもいない回（[PlaybackRules.isWorthRecording]）を書かない。
+ * 別の回に入って手元の保存位置へ移る前（[isResumePending]。[ResumeOnTransition]）の回も書かない。
  *
  * [playerScope] は [player] のアプリケーションスレッドで動くこと（Player はスレッド拘束）。
  * 書き込みは [persistScope] に載せる。サービス破棄で [playerScope] が cancel されても
@@ -33,6 +34,7 @@ class PositionPersister(
     private val playerScope: CoroutineScope,
     private val persistScope: CoroutineScope,
     private val saveInterval: Duration = SAVE_INTERVAL,
+    private val isResumePending: (EpisodeId) -> Boolean = { false },
 ) : Player.Listener {
     private var ticker: Job? = null
     fun attach() {
@@ -59,6 +61,8 @@ class PositionPersister(
     ) {
         val oldEpisode = EpisodeMediaItems.episodeId(oldPosition.mediaItem) ?: return
         if (oldPosition.mediaItemIndex == newPosition.mediaItemIndex) return
+        // 保存位置へ移る前に通り過ぎた回
+        if (isResumePending(oldEpisode)) return
         // 前の回の位置。再生し切って自動遷移したなら位置 = 尺として保存する
         val runtime = EpisodeMediaItems.runtimeOf(oldPosition.mediaItem)
         val position = if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION && runtime != null) {
@@ -92,6 +96,7 @@ class PositionPersister(
     private fun saveCurrent() {
         val episode = EpisodeMediaItems.episodeId(player.currentMediaItem) ?: return
         if (player.playbackState == Player.STATE_IDLE) return
+        if (isResumePending(episode)) return
         save(episode, player.currentPosition.milliseconds, currentRuntime())
     }
     private fun save(episodeId: EpisodeId, position: Duration, runtime: Duration?) {
