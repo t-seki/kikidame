@@ -65,7 +65,7 @@ Entity を変えたらスキーマの版を上げ、書き出された JSON も�
 ./gradlew :app:exportLibraryDefinitions
 ```
 
-ライセンスの本文は `app/config/licenses/` に 1 件 1 ファイルの JSON で置いてある（Apache-2.0・BSD-3-Clause・MIT・GPL-3.0・LGPL-3.0）。
+ライセンスの本文は `app/config/licenses/` に 1 件 1 ファイルの JSON で置いてある（Apache-2.0・BSD-3-Clause・MIT・GPL-3.0・LGPL-3.0・Bouncy Castle）。
 プラグインは、置いていない本文を書き出しのたびにネットから取り、取れないと何も言わずに空にする。
 依存を変えて一覧に新しい SPDX のライセンスが増えたら、同じ形の JSON を足す（`hash` は一覧の `licenses` のキーに合わせる。ファイル名もそれにそろえる）。
 
