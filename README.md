@@ -4,8 +4,6 @@
 
 An Android app for people who record **radio programs** and keep the recordings on a Jellyfin server, a shared folder on a NAS (SMB) or a folder on the phone (podcast files work too). It downloads and deletes episodes automatically by per-program rules, and keeps playing when the source is unreachable. Existing Jellyfin clients are built around video or music; kikidame is built for audio where episodes pile up.
 
-The name comes from the Japanese 聴き溜め (*kiki-dame*, "listen to what you have saved up"): record the episodes as they air, then listen to them on your phone when you have time.
-
 https://github.com/user-attachments/assets/079a473b-afb7-485f-b26c-9a99210cf2b6
 
 <p>
@@ -82,7 +80,7 @@ Changing the source in Settings deletes the programs, episodes, playback positio
 - Video, transcoding, casting
 - Multiple servers, users, or libraries at once
 - Server administration
-- Audiobooks (you listen from the oldest chapter, so "Keep latest N" does not fit)
+- A dedicated order for audiobooks. With the number of episodes to keep set to "No limit", you can listen and resume, but playback follows the published date and title
 - Paid features or in-app purchases on Google Play
 
 The full list is in [docs/architecture.md](./docs/architecture.md).
