@@ -18,7 +18,6 @@ import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +68,8 @@ import dev.tseki.kikidame.ui.resolve
 import dev.tseki.kikidame.text.toPublishedDateText
 import dev.tseki.kikidame.ui.toPerformersText
 import dev.tseki.kikidame.ui.toClockText
+import androidx.compose.ui.draw.clip
+import dev.tseki.kikidame.ui.ListImageShape
 
 @Composable
 fun EpisodeListScreen(
@@ -198,7 +199,7 @@ internal fun EpisodeListContent(
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             // 番組の画像。戻るボタンの右、タイトルの左。無い番組では場所を空けず、今の見た目のまま
-                            program?.image?.let { ProgramImageView(it, Modifier.padding(end = 12.dp).size(40.dp)) }
+                            program?.image?.let { ProgramImageView(it, Modifier.padding(end = 12.dp).size(40.dp).clip(ListImageShape)) }
                             Column {
                                 Text(program?.name ?: "")
                                 program?.publisherName?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -258,7 +259,6 @@ internal fun EpisodeListContent(
                             )
                         },
                     )
-                    HorizontalDivider()
                 }
             }
         }
