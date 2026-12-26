@@ -40,6 +40,8 @@ import dev.tseki.kikidame.ui.ProgramImageView
 import dev.tseki.kikidame.ui.previewProgramImage
 import dev.tseki.kikidame.ui.theme.KikidameTheme
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.draw.clip
+import dev.tseki.kikidame.ui.ListImageShape
 
 /**
  * 一覧の下に出す「聴いている回」のバー。左に番組の画像（あれば）、番組名 / 回タイトルと再生／一時停止、上端に再生位置の線を持ち、
@@ -81,7 +83,7 @@ internal fun MiniPlayerBar(state: NowPlayingState, programImage: ProgramImage?, 
             ) {
                 // 聴いている回の番組の画像。無い番組では場所を空けず、今の見た目のまま
                 if (programImage != null) {
-                    ProgramImageView(programImage, Modifier.padding(end = 12.dp).size(40.dp))
+                    ProgramImageView(programImage, Modifier.padding(end = 12.dp).size(40.dp).clip(ListImageShape))
                 }
                 Column(Modifier.weight(1f)) {
                     state.programName?.let {

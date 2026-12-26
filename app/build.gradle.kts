@@ -128,7 +128,7 @@ dependencies {
 // `./gradlew :app:exportLibraryDefinitions` で src/main/res/raw/aboutlibraries.json を書き出してコミットする。
 // F-Droid や CI のオフラインビルドでも同じ一覧になり、依存を変えたときは再生成して差分を見る
 aboutLibraries {
-    // jellyfin-sdk-kotlin の POM は LGPL-3.0 を名前と URL でしか宣言しておらず本文が取れないので、config/licenses で本文を補う
+    // ライセンスの本文は config/licenses に置く。無い本文はプラグインがネットから取り、失敗すると黙って空になる
     collect {
         configPath = file("config")
     }

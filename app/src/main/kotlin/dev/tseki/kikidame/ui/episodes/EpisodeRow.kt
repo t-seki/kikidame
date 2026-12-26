@@ -51,6 +51,9 @@ import dev.tseki.kikidame.ui.SheetHorizontalPadding
 import dev.tseki.kikidame.ui.SheetListItem
 import dev.tseki.kikidame.ui.resolve
 import kotlin.time.Duration
+import androidx.compose.ui.text.font.FontWeight
+import dev.tseki.kikidame.ui.nowPlayingPanel
+import dev.tseki.kikidame.ui.rowHorizontalPadding
 
 /** タイトル前の印の大きさと、印とタイトルの間隔。印の無い行の枠と補足行の字下げにも使う。 */
 private val MARK_SIZE = 14.dp
@@ -85,6 +88,7 @@ internal fun EpisodeRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .nowPlayingPanel(nowPlaying != null)
             .semantics(mergeDescendants = true) {}
             .combinedClickable(onClick = { if (playable) onClick() }, onLongClick = onLongClick)
             .alpha(if (playable || state != null) 1f else 0.5f),
@@ -92,7 +96,7 @@ internal fun EpisodeRow(
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.heightIn(min = 72.dp).padding(horizontal = rowHorizontalPadding(nowPlaying != null), vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -115,7 +119,7 @@ internal fun EpisodeRow(
                         }
                         !pinned -> Spacer(Modifier.width(MARK_SIZE + MARK_GAP)) // 印が無い行の枠
                     }
-                    Text(item.episode.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(item.episode.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 // 補足行もタイトルと同じ位置から始める（枠＋間隔ぶんを空ける）
                 Column(Modifier.padding(start = MARK_SIZE + MARK_GAP)) {
@@ -125,11 +129,13 @@ internal fun EpisodeRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (playable && resume != null && runtime > Duration.ZERO) {
-                        // 再生済みと未再生の間の隙間（gapSize の既定）は無くす。隙間を無くす点だけミニプレイヤーの線と同じで、色・端の形・端の点は既定のまま
+                        // 再生済みと未再生の間の隙間（gapSize の既定）と右端の点は無くす。溝は outlineVariant（既定の secondaryContainer は聴いている回の行の背景と同じで見えない）
                         LinearProgressIndicator(
                             progress = { (resume / runtime).toFloat().coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                            trackColor = MaterialTheme.colorScheme.outlineVariant,
                             gapSize = 0.dp,
+                            drawStopIndicator = {},
                         )
                     }
                 }
