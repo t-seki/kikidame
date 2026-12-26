@@ -20,8 +20,9 @@ import kotlinx.coroutines.launch
  * 聴いている回の項目を差し替えただけ（画像を載せるなど）の遷移では読まない。
  * 共有しない取得元では [refresh] がすぐ null を返す。
  *
- * 手元の保存位置への移動は、DB を読み終える前に、入った回で誰かが位置を動かしていたら（中の [player] のシーク。▶ の読み込みが
- * 採った取得元の位置へ移った、人がシークバーを動かした、など）行わない。一時停止中に回へ入ってすぐ ▶ すると、遷移の側の DB の読み出しと
+ * 手元の保存位置への移動も、取得元の位置への移動も、読み終える前に、入った回で誰かが位置を動かしていたら（中の [player] のシーク。
+ * ▶ の読み込みが採った取得元の位置へ移った、人がシークバーを動かした、など）行わない（ADR 0020）。ここで手元の保存位置へ移った分は数えない。
+ * 別の回へ移って戻ったら、入り直した時点から数え直す。一時停止中に回へ入ってすぐ ▶ すると、遷移の側の DB の読み出しと
  * ▶ の読み込み（[ReadBeforePlayPlayer]）が別々に走り、取得元の読み込みが先に終わると、採った位置を手元の位置で上書きしてしまうため。
  * ▶ の側が中の [player] へ seekTo して [Player.DISCONTINUITY_REASON_SEEK] が出ることに頼る（▶ の側を変えるときはここも見る）。
  *
@@ -38,13 +39,16 @@ class ResumeOnTransition(
     /** 最後の遷移で入った回。差し替えの遷移が、別の回に入ったのか、同じ回の項目を差し替えただけかを見分ける。 */
     private var entered: EpisodeId? = null
 
-    /** 中の [player] のシーク（[Player.DISCONTINUITY_REASON_SEEK]）の数。遷移の時点の数と比べ、入った後に位置が動いたかを見る。 */
-    private var seeks = 0L
+    /** 最後の遷移で今の回に入った後に、このクラスのほかの誰かが中の [player] をシークした（[Player.DISCONTINUITY_REASON_SEEK]）。 */
+    private var moved = false
+
+    /** このクラスがシークしている最中。discontinuity は [Player.seekTo] の中で届くので、その間のものは [moved] に数えない。 */
+    private var seeking = false
 
     fun attach() = player.addListener(this)
     fun detach() = player.removeListener(this)
     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
-        if (reason == Player.DISCONTINUITY_REASON_SEEK) seeks++
+        if (reason == Player.DISCONTINUITY_REASON_SEEK && !seeking) moved = true
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -54,21 +58,23 @@ class ResumeOnTransition(
         val replaced = reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
         // 差し替えでも、聴いている回の項目を差し替えただけ（画像を載せる EpisodeImageAttacher など）なら、別の回に入っていない
         if (replaced && episodeId == previous) return
+        // 遷移のシーク（次へ・前へ・同じ並びの回を開く）の discontinuity は、この遷移より先に届いているので、ここで下ろす
+        moved = false
         if (episodeId == null) return
         // まだ鳴らさないなら、続く ▶ の読み込み（ReadBeforePlayPlayer）に任せる（遷移と ▶ で 2 回読まない。ADR 0019）
         val read = session.playWhenReady
         if (replaced && !read) return
         val runtime = EpisodeMediaItems.runtimeOf(mediaItem) ?: return
-        // 遷移のシーク（次へ・前へ・同じ並びの回を開く）の discontinuity は、この遷移より先に届いて数え終わっている
-        val seeksAtEntry = seeks
         scope.launch {
             if (!replaced) {
                 val saved = repository.get(episodeId)
                 // 読んでいる間に位置が動いていたら（▶ の読み込みが取得元の位置へ移った、人がシークした）、それを手元の位置で上書きしない
-                if (saved != null && seeks == seeksAtEntry) seekTo(episodeId, saved.position, runtime, evenToStart = false)
+                if (saved != null && !moved) seekTo(episodeId, saved.position, runtime, evenToStart = false)
             }
             if (!read) return@launch
             val taken = runCatching { refresh(episodeId) }.getOrNull() ?: return@launch
+            // 読んでいる間に位置が動いていたら、取得元の位置でも上書きしない（ADR 0020。採った値は手元に入ったまま）
+            if (moved) return@launch
             // 取得元の値を採ったら、先頭（ほかで聴き終えた・先頭に戻した）でも移る（手元の位置へ移った後なので）
             seekTo(episodeId, taken.position, runtime, evenToStart = true)
         }
@@ -81,6 +87,12 @@ class ResumeOnTransition(
     private fun seekTo(episodeId: EpisodeId, position: kotlin.time.Duration, runtime: kotlin.time.Duration, evenToStart: Boolean) {
         if (EpisodeMediaItems.episodeId(player.currentMediaItem) != episodeId) return
         val resume = PlaybackRules.resumePosition(position, runtime)
-        if (evenToStart || resume.inWholeMilliseconds > 0) player.seekTo(resume.inWholeMilliseconds)
+        if (!evenToStart && resume.inWholeMilliseconds <= 0) return
+        seeking = true
+        try {
+            player.seekTo(resume.inWholeMilliseconds)
+        } finally {
+            seeking = false
+        }
     }
 }

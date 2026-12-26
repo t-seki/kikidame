@@ -29,6 +29,9 @@ import kotlin.time.Duration.Companion.seconds
  * [cancelPendingPlay] を呼んで待っていた ▶ を取り消す。待っている間は中の ExoPlayer の「出力先が外れたら止める」（setHandleAudioBecomingNoisy）が
  * まだ効かず、そのままだと読み込みの後にスピーカーで鳴り始めるため。
  *
+ * 待っている間に、同じ回の中で位置が動かされたら（このプレイヤーに届いたシーク）、採ると決まっても取得元の位置へは移らず、動かした位置から
+ * 鳴らす（ADR 0020）。読み終わりは待つ。中の [player] に直に届くシーク（[ResumeOnTransition] が手元の保存位置へ移るもの）は数えない。
+ *
  * あわせて、届いた `setMediaItems` の `mediaId` の並びが今のキューと完全に同じなら、キューを差し替えずに開始の回・位置への seek に替える。
  * 比べることと当てることを、このプレイヤーで続けて行う: 呼び出し側（コントローラ）で比べて index の seek を送ると、届くまでに
  * [QueueFollower] が項目を足し引きして index がずれ、別の回に着きうる。並びが違えば差し替えるので、どちらでも着くのは
@@ -46,6 +49,9 @@ class ReadBeforePlayPlayer(
 ) : ForwardingSimpleBasePlayer(player) {
     /** 読んでいる途中の鳴らし始め。一時停止などの次の指示で捨てる。 */
     private var reading: ListenableFuture<*>? = null
+
+    /** ▶ を押した後に（別の回へ移ったなら、最後に移った後に）、同じ回の中で位置が動かされた。 */
+    private var moved = false
 
     /**
      * 待っている ▶ があれば取り消して鳴らさない（画面・通知・セッションの状態は一時停止に戻る）。待っていなければ何もしない
@@ -67,9 +73,16 @@ class ReadBeforePlayPlayer(
     private fun isQueued(mediaItems: List<MediaItem>): Boolean =
         mediaItems.size == player.mediaItemCount && mediaItems.indices.all { mediaItems[it].mediaId == player.getMediaItemAt(it).mediaId }
 
+    override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
+        // 行き先の無いシーク（最後の回での「次へ」など。INDEX_UNSET）は位置を動かさない
+        if (mediaItemIndex != C.INDEX_UNSET) moved = mediaItemIndex == player.currentMediaItemIndex
+        return super.handleSeek(mediaItemIndex, positionMs, seekCommand)
+    }
+
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
         reading?.cancel(true)
         reading = null
+        moved = false
         val episodeId = EpisodeMediaItems.episodeId(player.currentMediaItem)
         if (!playWhenReady || player.playWhenReady || episodeId == null) return super.handleSetPlayWhenReady(playWhenReady)
         val future = scope.future {
@@ -81,7 +94,7 @@ class ReadBeforePlayPlayer(
             } catch (e: Exception) {
                 null
             }
-            if (taken != null && EpisodeMediaItems.episodeId(player.currentMediaItem) == episodeId) {
+            if (taken != null && !moved && EpisodeMediaItems.episodeId(player.currentMediaItem) == episodeId) {
                 val runtime = EpisodeMediaItems.runtimeOf(player.currentMediaItem)
                 val resume = if (runtime != null) PlaybackRules.resumePosition(taken.position, runtime) else taken.position
                 player.seekTo(resume.inWholeMilliseconds)
