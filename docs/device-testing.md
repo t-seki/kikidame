@@ -2,7 +2,7 @@
 
 実機（debug ビルド）で確かめるときに使う手順。ビルド・テスト・リリースの手順は [development.md](development.md)。
 
-debug ビルドは applicationId が `dev.tseki.kikidame.debug`、アプリ名が「Kikidame (debug)」で、release ビルド（`dev.tseki.kikidame`、Play から入れた版）とは別のアプリとして並ぶ。以下の `$ADB` は adb のパス、`$PKG` は debug ビルドの applicationId を指す。
+debug ビルドは applicationId が `dev.tseki.kikidame.debug`、アプリ名が「kikidame (debug)」で、release ビルド（`dev.tseki.kikidame`、Play から入れた版）とは別のアプリとして並ぶ。以下の `$ADB` は adb のパス、`$PKG` は debug ビルドの applicationId を指す。
 
 ## 接続
 
@@ -165,7 +165,7 @@ $ADB logcat -d | grep -E "SyncWorker|LibraryRefresher"
    sdkmanager --install "extras;google;auto"
    ```
    `~/Android/Sdk/extras/google/auto/desktop-head-unit` に置かれる。Linux 用のバイナリなので `chmod +x` が要ることがある
-2. スマホに Play から Android Auto アプリを入れ、開発者モードにする: Android Auto の設定 → 「バージョン」を 10 回タップ → 右上メニュー「開発者向け設定」→ **「提供元不明のアプリ」を ON**（debug ビルドの「Kikidame (debug)」は Play を通っていないので、これが無いと一覧に出ない）→ 同じメニューの「ヘッドユニット サーバーを起動」
+2. スマホに Play から Android Auto アプリを入れ、開発者モードにする: Android Auto の設定 → 「バージョン」を 10 回タップ → 右上メニュー「開発者向け設定」→ **「提供元不明のアプリ」を ON**（debug ビルドの「kikidame (debug)」は Play を通っていないので、これが無いと一覧に出ない）→ 同じメニューの「ヘッドユニット サーバーを起動」
 3. アプリを実機に入れる:
    ```bash
    ./gradlew :app:installDebug
@@ -178,7 +178,7 @@ $ADB forward tcp:5277 tcp:5277
 ~/Android/Sdk/extras/google/auto/desktop-head-unit
 ```
 
-DHU の窓が開き、スマホ側で Android Auto が始まる。DHU のメディアタブ（音符のアイコン）に Kikidame が出る（debug ビルドと release ビルドの両方が入っていれば 2 つ並ぶ。確認するのは「Kikidame (debug)」）。出ないときは「提供元不明のアプリ」と、`AndroidManifest.xml` の `<meta-data android:name="com.google.android.gms.car.application">` と `android.media.browse.MediaBrowserService` の action を疑う。DHU 側で `Ctrl+M` の後に `d` でデイ／ナイトが切り替わり、コンソールには `help` でコマンド一覧が出る（`mic play <file>` は使わない: 音声アシスタントは非目標）。
+DHU の窓が開き、スマホ側で Android Auto が始まる。DHU のメディアタブ（音符のアイコン）に kikidame が出る（debug ビルドと release ビルドの両方が入っていれば 2 つ並ぶ。確認するのは「kikidame (debug)」）。出ないときは「提供元不明のアプリ」と、`AndroidManifest.xml` の `<meta-data android:name="com.google.android.gms.car.application">` と `android.media.browse.MediaBrowserService` の action を疑う。DHU 側で `Ctrl+M` の後に `d` でデイ／ナイトが切り替わり、コンソールには `help` でコマンド一覧が出る（`mic play <file>` は使わない: 音声アシスタントは非目標）。
 
 Auto はブラウズツリーを開き直すたびに `onGetChildren` を呼ぶので、ダウンロードや同期で手元の回が増減したら、タブを行き来すれば最新になる（変化の押し通知は今はしない）。
 

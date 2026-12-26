@@ -4,7 +4,7 @@ English first, 日本語は後半にあります（[日本語](#プライバシ�
 
 ## Privacy Policy (English)
 
-Kikidame is an open-source, unofficial client for listening to program-style audio (recorded radio and similar) offline. The source code is at <https://github.com/t-seki/kikidame>. This policy describes what the app does with data, based on the app's code and its dependencies.
+kikidame is an open-source, unofficial client for listening to program-style audio (recorded radio and similar) offline. The source code is at <https://github.com/t-seki/kikidame>. This policy describes what the app does with data, based on the app's code and its dependencies.
 
 ### Summary
 
@@ -46,7 +46,7 @@ If this policy changes, the change is recorded in this file's history in the rep
 
 ## プライバシー ポリシー（日本語）
 
-Kikidame は、録り溜めたラジオなど番組型の音声をオフラインで聴くための、オープンソースの非公式クライアントです。ソースコードは <https://github.com/t-seki/kikidame> にあります。このポリシーは、アプリのコードと依存しているライブラリを確かめて、アプリがデータをどう扱うかを書いたものです。
+kikidame は、録り溜めたラジオなど番組型の音声をオフラインで聴くための、オープンソースの非公式クライアントです。ソースコードは <https://github.com/t-seki/kikidame> にあります。このポリシーは、アプリのコードと依存しているライブラリを確かめて、アプリがデータをどう扱うかを書いたものです。
 
 ### 要点
 
