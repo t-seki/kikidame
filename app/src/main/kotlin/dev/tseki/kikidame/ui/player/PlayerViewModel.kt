@@ -228,7 +228,7 @@ class PlayerViewModel @Inject constructor(
             return
         }
         // キューと開始位置は Auto・再開と共通（ProgramQueue）。今のキューと同じでも setMediaItems を送る。比べて seek に替えるのは
-        // session のプレイヤー（ReadBeforePlayPlayer）で、ここで比べると届くまでにキューが変わって index がずれうる
+        // session のプレイヤー（PlaybackStartPosition）で、ここで比べると届くまでにキューが変わって index がずれうる
         val (items, index, startMs) = programQueue.startingAt(target)
         player.setMediaItems(items, index, startMs)
         player.prepare()

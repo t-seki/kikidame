@@ -41,7 +41,7 @@ import kotlin.time.Instant
 /**
  * 別の回に入った直後、手元の保存位置へ移る前の位置（0）を、その回の再生位置として手元に保存しない。保存すると行が未送信になり、
  * 再生の共有の衝突の規則（[PlaybackSharingRules.decide]）で手元が勝って、ほかの端末で進めた位置へ移らない。
- * 再生サービスと同じく、[ReadBeforePlayPlayer]・中の ExoPlayer に付けた [PositionPersister] と [ResumeOnTransition] をつなぐ。
+ * 再生サービスと同じく、[PlaybackStartPosition] を作り、中の ExoPlayer に [PositionPersister] を付ける。
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -123,12 +123,10 @@ class SaveBeforeResumeTest {
     }
 
     /** 1〜3 の回を積んで [index] 番目を鳴らし、セッションに渡す包みを返す。 */
-    private fun TestScope.playing(index: Int = 0): ReadBeforePlayPlayer {
-        val player = ReadBeforePlayPlayer(inner, this) { refresh(it) }
-        val resume = ResumeOnTransition(inner, repository, this, session = player, refresh = { refresh(it) })
-        PositionPersister(inner, repository, clock, playerScope = backgroundScope, persistScope = this, isResumePending = resume::isResumePending)
+    private fun TestScope.playing(index: Int = 0): PlaybackStartPosition {
+        val player = PlaybackStartPosition(inner, repository, this) { refresh(it) }
+        PositionPersister(inner, repository, clock, playerScope = backgroundScope, persistScope = this, isResumePending = player::isResumePending)
             .attach()
-        resume.attach()
         player.setMediaItems(listOf(item(1), item(2), item(3)), index, 0)
         player.prepare()
         player.play()
@@ -143,7 +141,7 @@ class SaveBeforeResumeTest {
         assertTrue(position >= expected && position < expected + 30.seconds, "expected about $expected but was $position")
     }
 
-    private fun TestScope.entersNewerServerPosition(from: Int, to: Long, move: (ReadBeforePlayPlayer) -> Unit) {
+    private fun TestScope.entersNewerServerPosition(from: Int, to: Long, move: (PlaybackStartPosition) -> Unit) {
         saved(to, 8.minutes)
         server[EpisodeId(to)] = SharedPlayState(12.minutes, played = false, lastPlayedAt = before + 1.minutes)
         val player = playing(from)
