@@ -65,6 +65,10 @@ Entity を変えたらスキーマの版を上げ、書き出された JSON も�
 ./gradlew :app:exportLibraryDefinitions
 ```
 
+ライセンスの本文は `app/config/licenses/` に 1 件 1 ファイルの JSON で置いてある（Apache-2.0・BSD-3-Clause・MIT・GPL-3.0・LGPL-3.0）。
+プラグインは、置いていない本文を書き出しのたびにネットから取り、取れないと何も言わずに空にする。
+依存を変えて一覧に新しい SPDX のライセンスが増えたら、同じ形の JSON を足す（`hash` は一覧の `licenses` のキーに合わせる。ファイル名もそれにそろえる）。
+
 ### docs の検査
 
 CI の `test` job は、docs を次の 3 つで確かめる。どれも手元で repo 直下から流せる。`scripts/check-adr-index.sh` 以外の 2 つは、落ちる例と通る例を流すテスト（`scripts/test-check-issue-refs.sh`・`scripts/test-check-doc-script-refs.sh`）も CI で流す。
