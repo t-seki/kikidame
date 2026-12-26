@@ -38,28 +38,29 @@
 |---|---|
 | `primary` | よく聴く ★・同期対象・聴いている回の印・節の見出し・進捗・選んでいるタブの文字と下線 |
 | `onPrimary` | 再生ボタンのアイコン |
-| `primaryContainer` | 選択中のチップ |
+| `primaryContainer` | 今の画面では使っていない |
 | `onPrimaryContainer` | `primaryContainer` の上の文字 |
-| `secondaryContainer` | 聴いている回の行の背景、ボトムシート内の選択 |
+| `secondaryContainer` | 聴いている回の行の面、選択中のチップ、ボトムシート内の選択 |
 | `onSecondaryContainer` | `secondaryContainer` の上の文字 |
-| `surface` | 画面の地 |
+| `surface` | 画面の地、トップバーの地（一覧を送っていないとき） |
 | `onSurface` | 本文 |
 | `background` / `onBackground` | Scaffold の地。既定のままだと Material3 の素の色が透ける |
 | `onSurfaceVariant` | 補足行・ラベル・選んでいないタブの文字 |
-| `surfaceContainerLow` | `surface` と `surfaceContainer` の間の段の面 |
-| `surfaceContainer` | TopAppBar の地。ミニプレイヤーはこれに `primary` を 18% 混ぜた面 |
-| `surfaceContainerHigh` | ボトムシート |
+| `surfaceContainerLow` | ボトムシート |
+| `surfaceContainer` | 手元のファイルの削除のバー。ミニプレイヤーはこれに `primary` を 18% 混ぜた面 |
+| `surfaceContainerHigh` | ダイアログ |
 | `surfaceContainerHighest` | 入力欄 |
 | `error` | 消失（雲）・ダウンロード失敗・破壊的操作 |
 | `onError` | `error` の上の文字 |
-| `outline` | チップの枠 |
-| `outlineVariant` | 区切り線 |
+| `outline` | 枠のある入力欄の枠 |
+| `outlineVariant` | 区切り線、チップの枠、進捗バーの溝 |
 
 具体的な色の値は `app/src/main/kotlin/dev/tseki/kikidame/ui/theme/Theme.kt`（`DarkColors` / `LightColors`）を正とし、この表には書かない（二重に持つと食い違う）。上に無いスロットは Material3 の `darkColorScheme()` / `lightColorScheme()` の既定のまま。
 
 ## タイポグラフィ
 
 - 書体はシステムのまま（Material3 の既定 `Typography`）
+- **中太（Medium）は、全画面のトップバーの題と、番組・回の一覧の名前だけ。** トップバーは `titleLarge` を中太にする（`Theme.kt`）。名前は行の側で指定する。補足行は太くしない
 - **数字は等幅（`tnum`）。** `未再生 3`・`1:23:45`・`12.3 GB` のように数が並ぶ場面が多いので、桁が揺れないようにする。全スタイルに付ける
 
 ## 画面ごとの役割
@@ -163,7 +164,7 @@
 
 - トップバーのタイトルは番組名。その番組の手元の回だけを公開日の新しい順（各回一覧と同じ `EpisodeOrder.newestFirst`）に並べる
 - 回の行は左にチェックボックス、タイトル（1 行。前に各回一覧と同じ固定の印）、補足の行 `公開日 · 容量` と、再生済みなら「再生済み」、取得元 ID の無い回（消すと戻せない回）なら「取得元になし」の印。行を押すとチェックが付く・外れる（最初から選ぶ状態で、長押しで選ぶ状態に入る形は無い。詳細・再生には移らない）
-- 聴いている回（プレイヤーに載っていて聴き終えていない回、`NowPlaying.excludedFromSync` と同じ定義）は各回一覧と同じ背景（`secondaryContainer`）にし、チェックボックスを無効にして選べなくする。「すべて選ぶ」は置かない
+- 聴いている回（プレイヤーに載っていて聴き終えていない回、`NowPlaying.excludedFromSync` と同じ定義）は各回一覧と同じ面（`secondaryContainer`）にし、チェックボックスを無効にして選べなくする。「すべて選ぶ」は置かない
 - 1 回以上選ぶと画面の下に赤の「N 回を削除（XX MB）」のボタン。押すと確認のダイアログ（「3 回（375 MB）のファイルを手元から削除しますか？ 」に、取得元 ID の無い回があれば「うち 1 回は取得元に見つからないため、一覧からも削除され、元に戻せません。」、同期対象の番組の回があれば「同期対象の番組では、保持ルールに合う回は、次の同期でもう一度ダウンロードされます。」を足す（前の文の「？」と後ろの文の間は半角スペース 1 つ）。どの回がダウンロードされるかの予測はしない。固定が外れることは書かない。ボタンは赤の「削除」と「キャンセル」）
 - 消し方は各回一覧の 1 回ずつの削除と同じ規則で、消すときにも聴いている回を除き、除いたら「聴いている回 N 件は残しました。」と続けて知らせる。消した後は行が消え、スナックバーで「N 回を削除しました。」（聴いている回を残したときは続けて「聴いている回 N 件は残しました。」。日本語は句点を文が持つので、つなぎは空）。手元の回が 0 になったら内訳の画面に戻る
 - 同期の間（操作による同期も裏の同期も）はボタンを無効にし、「同期が終わると使えます。」と出す（回を選ぶことはできる）
@@ -189,7 +190,10 @@
 ## 共通の規則
 
 - 番組の行（`ProgramRow`）と各回の行（`EpisodeRow`。各回一覧と「続きから」で共通）は、左右のアイコン・ボタンを行が何行でも上下の真ん中に置き、3 行でも 1〜2 行と同じ上下 8dp・最小 72dp にする（Material 3 の `ListItem` は補足が折り返すと 3 行の項目になり、左右が上寄せで上下 12dp・最小 88dp になるため、`ListItem` は使わず `Row(verticalAlignment = CenterVertically)` で組む）
-- 各回の行の再生位置のバーは、再生済みと未再生の間に隙間を空けない（`gapSize = 0.dp`。Material 3 1.4.0 の既定は隙間あり。隙間が無い点だけミニプレイヤーの線と同じで、色・端の形・端の点は既定のまま）
+- 各回の行の再生位置のバーは、溝を `outlineVariant` にし、再生済みと未再生の間の隙間（`gapSize = 0.dp`）と右端の点（`drawStopIndicator = {}`）を無くす（Material 3 1.4.0 の既定はどちらもあり、溝は `secondaryContainer` で聴いている回の行の背景と同じになる）。端の形は既定のまま
+- 番組と回の一覧（続きから・よく聴く・番組一覧・各回一覧・手元のファイル）と、ライブラリ選択の一覧には、行の間の区切り線を引かない。線は設定の画面の節の切れ目にだけ引く
+- 番組の画像は、番組一覧の行・各回一覧のトップバー・ミニプレイヤーでは 8dp の角丸にする。再生画面の画像は切らずに全体を出すので角丸にしない
+- 聴いている回の行（各回一覧・続きから・手元のファイル）は、画面の端まで塗らず、角丸 16dp の `secondaryContainer` の面にする。面の外側は左右 8dp・上下 4dp、内側は 8dp で、中身の左端はほかの行とそろえる
 - 値を見せる行は `overlineContent` = ラベル、`headlineContent` = 値。操作の行は `headlineContent` = 操作名、`supportingContent` = 説明。少数の選択肢から 1 つ選ぶ行は `overlineContent` = ラベル、`headlineContent` = `FilterChip` の並び（保持ルールの「最新 N 回」、設定の「テーマ」）
 - ボトムシートの中の行は背景を透明にし、見出しの左端を行（16dp）に揃える（`SheetListItem`。`ListItem` の既定の背景はシートの面の色と違い、境目に線が見える）
 - 状態の色は `primary`（よく聴く・同期対象・再生中）と `error`（消失・失敗・破壊的操作）だけ。聴いている回の行の背景は `secondaryContainer`。ただしタブは例外で、選んでいるタブの文字と下線に `primary`、選んでいないタブの文字に `onSurfaceVariant` を使う（`Tab` の既定は選んでいないタブも `primary` になる）

@@ -37,6 +37,9 @@ import dev.tseki.kikidame.ui.toLatestDateText
 import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.todayIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import dev.tseki.kikidame.ui.ListImageShape
 
 /**
  * 左端の ★ でよく聴くを切り替える。右端は同期対象／消失の状態表示。
@@ -73,12 +76,12 @@ internal fun ProgramRow(summary: ProgramSummary, reserveImage: Boolean, onClick:
             }
             val image = summary.program.image
             if (image != null) {
-                ProgramImageView(image, Modifier.padding(end = 16.dp).size(48.dp))
+                ProgramImageView(image, Modifier.padding(end = 16.dp).size(48.dp).clip(ListImageShape))
             } else if (reserveImage) {
                 Spacer(Modifier.padding(end = 16.dp).size(48.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(summary.program.name, style = MaterialTheme.typography.bodyLarge)
+                Text(summary.program.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                 Text(
                     summary.toSupportingText().resolve(),
                     style = MaterialTheme.typography.bodyMedium,

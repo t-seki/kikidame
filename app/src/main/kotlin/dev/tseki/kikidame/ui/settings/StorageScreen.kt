@@ -27,7 +27,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -65,6 +64,9 @@ import dev.tseki.kikidame.ui.resolve
 import dev.tseki.kikidame.ui.toSizeText
 import dev.tseki.kikidame.ui.toText
 import kotlinx.coroutines.launch
+import androidx.compose.ui.text.font.FontWeight
+import dev.tseki.kikidame.ui.nowPlayingPanel
+import dev.tseki.kikidame.ui.rowHorizontalPadding
 
 /*
  * 手元のファイルの内訳。設定の「手元のファイル」の行から開く。
@@ -241,7 +243,7 @@ private fun ProgramStorageList(programs: List<ProgramStorage>?, onProgramClick: 
         items(programs, key = { it.programId.value }) { program ->
             ListItem(
                 modifier = Modifier.clickable { onProgramClick(program) },
-                headlineContent = { Text(program.programName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                headlineContent = { Text(program.programName, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 supportingContent = {
                     Text(
                         pluralStringResource(
@@ -256,7 +258,6 @@ private fun ProgramStorageList(programs: List<ProgramStorage>?, onProgramClick: 
                     )
                 },
             )
-            HorizontalDivider()
         }
     }
 }
@@ -295,7 +296,7 @@ private val MARK_GAP = 4.dp
 
 /**
  * 回の行。左にチェックボックス、タイトル（1 行。前に固定の印）、補足の行 `番組名 · 公開日 · 容量`（番組名は「すべての回」だけ）と、
- * 再生済み・取得元に無い（消すと戻せない）の印。聴いている回は各回一覧と同じ背景にし、選べなくする。
+ * 再生済み・取得元に無い（消すと戻せない）の印。聴いている回は各回一覧と同じ面にし、選べなくする。
  */
 @Composable
 private fun LocalEpisodeRow(
@@ -317,15 +318,16 @@ private fun LocalEpisodeRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .nowPlayingPanel(listening)
             .toggleable(value = checked, enabled = !listening, role = Role.Checkbox, onValueChange = { onToggle() }),
         color = if (listening) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 72.dp).padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+            modifier = Modifier.heightIn(min = 72.dp).padding(horizontal = rowHorizontalPadding(listening), vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Checkbox(checked = checked, onCheckedChange = null, enabled = !listening, modifier = Modifier.padding(12.dp))
+            Checkbox(checked = checked, onCheckedChange = null, enabled = !listening, modifier = Modifier.padding(top = 12.dp, end = 12.dp, bottom = 12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (episode.pinned) {
@@ -334,7 +336,7 @@ private fun LocalEpisodeRow(
                         Spacer(Modifier.size(MARK_SIZE))
                     }
                     Spacer(Modifier.width(MARK_GAP))
-                    Text(episode.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(episode.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Text(
                     supporting,

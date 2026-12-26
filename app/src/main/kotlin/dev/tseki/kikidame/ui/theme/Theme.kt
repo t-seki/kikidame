@@ -9,6 +9,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import dev.tseki.kikidame.domain.ThemeMode
+import androidx.compose.ui.text.font.FontWeight
 
 /**
  * 固定パレット（docs/ui.md の「色」）。温かい黒にアンバーのアクセント。ダークが主で、ライトも同じ構成（既定は端末の設定に追従、設定で固定もできる）。
@@ -69,7 +70,8 @@ private val TabularTypography: Typography = Typography().let { t ->
         headlineLarge = t.headlineLarge.copy(fontFeatureSettings = tnum),
         headlineMedium = t.headlineMedium.copy(fontFeatureSettings = tnum),
         headlineSmall = t.headlineSmall.copy(fontFeatureSettings = tnum),
-        titleLarge = t.titleLarge.copy(fontFeatureSettings = tnum),
+        // titleLarge は全画面のトップバーの題だけが使う（TopAppBar の既定）。題は中太
+        titleLarge = t.titleLarge.copy(fontFeatureSettings = tnum, fontWeight = FontWeight.Medium),
         titleMedium = t.titleMedium.copy(fontFeatureSettings = tnum),
         titleSmall = t.titleSmall.copy(fontFeatureSettings = tnum),
         bodyLarge = t.bodyLarge.copy(fontFeatureSettings = tnum),

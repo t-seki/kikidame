@@ -12,6 +12,11 @@ import coil3.compose.AsyncImagePreviewHandler
 import coil3.compose.LocalAsyncImagePreviewHandler
 import dev.tseki.kikidame.domain.ProgramImage
 import java.io.File
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
+
+/** 一覧の行・トップバー・ミニプレイヤーの番組の画像の角丸。再生画面の画像は切らずに全体を出すので使わない。 */
+internal val ListImageShape = RoundedCornerShape(8.dp)
 
 /**
  * 番組の画像（CONTEXT.md、ADR 0009）。手元のファイル（[ProgramImage.path]）を Coil で非同期に読み、[modifier] の大きさに [contentScale] で出す（既定は切り抜き。再生画面だけ切らずに全体を出す）。

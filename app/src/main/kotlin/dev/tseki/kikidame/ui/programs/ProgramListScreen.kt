@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -364,7 +363,6 @@ private fun LazyListScope.programItems(
             onClick = { onProgramClick(summary.program.id) },
             onToggleStarred = { onSetStarred(summary.program.id, !summary.program.starred) },
         )
-        HorizontalDivider()
     }
 }
 
