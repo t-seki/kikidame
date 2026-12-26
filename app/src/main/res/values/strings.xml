@@ -7,7 +7,7 @@
   Keys are <area>_<what>. Positional format arguments (%1$s) so translations can reorder them.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name" translatable="false">Kikidame</string>
+    <string name="app_name" translatable="false">kikidame</string>
 
     <!-- ===== common: shared across screens ===== -->
     <!-- Back navigation icon -->
@@ -53,7 +53,7 @@
     <!-- Saving credentials failed. The exception class name is appended with common_error_detail -->
     <string name="connect_error_save_failed">Could not save the connection settings. Try again later.</string>
     <!-- Appended to an "unreachable" error on Android 17+ when the local-network permission is denied. Starts with a line break -->
-    <string name="connect_hint_local_network_permission">\nThe “Local network” permission is not granted. Allow it under Settings → Apps → Kikidame → Permissions</string>
+    <string name="connect_hint_local_network_permission">\nThe “Local network” permission is not granted. Allow it under Settings → Apps → kikidame → Permissions</string>
 
     <!-- ===== source_pick: first screen, choose where programs come from ===== -->
     <string name="source_pick_title">Choose a source</string>
@@ -71,9 +71,9 @@
     <!-- Example layout. Keep the slashes; the folder and file names are only examples -->
     <string name="device_folder_example">Radio/&lt;publisher&gt;/&lt;program&gt;/&lt;episode&gt;.m4a</string>
     <string name="device_folder_pick_hint">In this example, pick Radio. Android does not let apps use the top of the internal storage or the Download folder itself, so make a folder below them and pick that.</string>
-    <string name="device_folder_copy_hint">Episodes are copied into the app before you listen, just like the other sources. Kikidame never changes or deletes files in the folder.</string>
+    <string name="device_folder_copy_hint">Episodes are copied into the app before you listen, just like the other sources. kikidame never changes or deletes files in the folder.</string>
     <string name="device_folder_storage_hint">Each copied episode takes space twice on this device: the file in the folder and the copy in the app. Use the per-program sync and keep rules to limit how many episodes are copied.</string>
-    <string name="device_folder_keep_hint">Keep the files in the folder. If you delete a file from the folder, Kikidame treats that episode as gone from the source and deletes its copy too, even if it is pinned.</string>
+    <string name="device_folder_keep_hint">Keep the files in the folder. If you delete a file from the folder, kikidame treats that episode as gone from the source and deletes its copy too, even if it is pinned.</string>
     <string name="device_folder_pick">Pick a folder</string>
     <!-- First part of the path of a folder on this device, e.g. "Internal storage / Recordings / Radio" -->
     <string name="device_folder_internal_storage">Internal storage</string>
@@ -119,7 +119,7 @@
 
     <!-- ===== program_list: the root screen ===== -->
     <!-- Title of the root screen: the app name -->
-    <string name="program_list_title">Kikidame</string>
+    <string name="program_list_title">kikidame</string>
     <!-- Tabs of the root screen. "Continue" = Continue Listening: partly listened episodes across programs -->
     <string name="program_list_tab_continue">Continue</string>
     <string name="program_list_tab_starred">Starred</string>
@@ -429,7 +429,7 @@
     <string name="settings_wifi_only">Wi-Fi only</string>
     <string name="settings_wifi_only_description">Turn off to download over mobile data too</string>
     <string name="settings_battery_optimization">Turn off battery optimization</string>
-    <string name="settings_battery_optimization_description">Opens the battery optimization list. Find Kikidame there and set it to not optimized so background sync runs closer to schedule. May use a little more battery.</string>
+    <string name="settings_battery_optimization_description">Opens the battery optimization list. Find kikidame there and set it to not optimized so background sync runs closer to schedule. May use a little more battery.</string>
     <string name="settings_section_display">Display</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">System</string>
@@ -495,7 +495,7 @@
     <string name="sync_not_on_wifi">Not on Wi-Fi, so nothing was updated</string>
     <string name="sync_error_session_expired">Authentication for the source has expired. Connect again</string>
     <!-- The app lost access to the folder on this device (permission revoked, or the folder was moved or deleted) -->
-    <string name="sync_error_device_folder_lost">Kikidame can no longer read the folder. Pick the folder again</string>
+    <string name="sync_error_device_folder_lost">kikidame can no longer read the folder. Pick the folder again</string>
     <string name="sync_error_unreachable">Could not reach the source. Check the source and your connection.</string>
     <string name="sync_error_fetch_failed">Could not load from the source. Try again later.</string>
     <string name="sync_error_import_failed">Could not update the program list. Try again later.</string>

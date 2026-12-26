@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in Kikidame. 日本語の要約は末尾にあります。
+Thanks for your interest in kikidame. 日本語の要約は末尾にあります。
 
 ## What is accepted
 
