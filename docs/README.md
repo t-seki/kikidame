@@ -12,6 +12,7 @@
    - [device-testing.md](./device-testing.md) — 実機（ワイヤレスデバッグ、Android Auto、共有フォルダ）での確かめ方
    - [ui.md](./ui.md) — UI の方針（色・文字・画面ごとの役割）
    - [sources.md](./sources.md) — 取得元（Jellyfin・NAS の共有フォルダ・端末のフォルダ）ごとの使える条件と制約、どこまで確かめたかの記録
+   - [public-writing.md](./public-writing.md) — 外の人が読む日本語の文章の決まり。作者のほかの製品と共通の写しなので、ここだけを直さない
 
 ## 貢献したい人へ
 

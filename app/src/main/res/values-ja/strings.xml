@@ -31,7 +31,7 @@
     <string name="connect_submit">接続</string>
     <string name="connect_error_https_only">https:// で始まる URL だけ使えます。</string>
     <string name="connect_error_save_failed">接続の設定を保存できませんでした。時間をおいて、もう一度お試しください。</string>
-    <string name="connect_hint_local_network_permission">\n「ローカルネットワーク」の権限がありません。設定 > アプリ > Kikidame > 権限 で許可してください。</string>
+    <string name="connect_hint_local_network_permission">\n「ローカルネットワーク」の権限がありません。設定 > アプリ > kikidame > 権限 で許可してください。</string>
 
     <!-- source_pick -->
     <string name="source_pick_title">取得元を選ぶ</string>
@@ -87,7 +87,7 @@
     <string name="library_pick_type_livetv">ライブ TV</string>
 
     <!-- program_list -->
-    <string name="program_list_title">Kikidame</string>
+    <string name="program_list_title">kikidame</string>
     <string name="program_list_tab_continue">続きから</string>
     <string name="program_list_tab_starred">よく聴く</string>
     <string name="program_list_tab_all">番組一覧</string>
@@ -312,7 +312,7 @@
     <string name="settings_wifi_only">Wi-Fi のみ</string>
     <string name="settings_wifi_only_description">オフにすると、モバイル回線でもダウンロードします。</string>
     <string name="settings_battery_optimization">電池の最適化を解除</string>
-    <string name="settings_battery_optimization_description">電池の最適化の一覧を開きます。一覧から Kikidame を探して、最適化しない設定にしてください。バックグラウンドの同期が遅れにくくなりますが、電池の減りが少し増えることがあります。</string>
+    <string name="settings_battery_optimization_description">電池の最適化の一覧を開きます。一覧から kikidame を探して、最適化しない設定にしてください。バックグラウンドの同期が遅れにくくなりますが、電池の減りが少し増えることがあります。</string>
     <string name="settings_section_display">表示</string>
     <string name="settings_theme">テーマ</string>
     <string name="settings_theme_system">システム</string>
