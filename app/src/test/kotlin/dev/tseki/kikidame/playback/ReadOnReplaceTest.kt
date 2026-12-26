@@ -5,7 +5,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.test.utils.FakeMediaSourceFactory
 import androidx.media3.test.utils.TestExoPlayerBuilder
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import androidx.test.core.app.ApplicationProvider
@@ -39,7 +38,7 @@ import kotlin.time.Instant
 class ReadOnReplaceTest {
     private val now = Instant.parse("2026-12-01T00:00:00Z")
     private val inner: ExoPlayer = TestExoPlayerBuilder(ApplicationProvider.getApplicationContext())
-        .setMediaSourceFactory(FakeMediaSourceFactory())
+        .setMediaSourceFactory(longFakeMediaSourceFactory())
         .build()
     private val runtime = 30.minutes
     private val serverPosition = 5.seconds
