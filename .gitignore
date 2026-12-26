@@ -23,3 +23,7 @@ captures/
 # 署名鍵（repo の外に置く。万一のためここでも除外）
 *.jks
 *.keystore
+
+# 紹介ページ（組み立てた中身と、wrangler の作業用）
+/_site/
+/.wrangler/

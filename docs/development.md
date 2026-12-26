@@ -199,6 +199,32 @@ Google Play のスマートフォン用のスクリーンショットは、ア�
    $ADB shell cmd locale set-app-locales dev.tseki.kikidame.debug --locales ""
    ```
 
+## 紹介ページ
+
+紹介ページ（`https://kikidame.tseki.net/`。決定は ADR 0021）のソースは `site/`（`index.html`・`style.css`）に置く。画像は `fastlane/metadata/android/ja-JP/images/` のもの（画面 4 枚・アイコン・フィーチャー グラフィック）を組み立てのときに写すので、`site/` には置かない。
+
+組み立てて検査し、手元で見る（`http://localhost:8000/`）:
+
+```bash
+scripts/build-site.sh
+scripts/check-site.sh
+python3 -m http.server 8000 --directory _site
+```
+
+検査のテストと、Worker（`site-worker/index.js`。http を https へ送り、それ以外は組み立てたファイルを返す）のテスト、デプロイの空回し:
+
+```bash
+scripts/test-check-site.sh
+node --test site-worker/index.test.mjs
+npx wrangler deploy --dry-run
+```
+
+- `scripts/check-site.sh` は、ページが指す画像・CSS・アイコンが無いとき、外のスクリプトやアクセス解析があるとき、Google Fonts のほかに外から読み込むものがあるときに落とす。細則はスクリプトの冒頭に書いてある。検査を変えたら `scripts/test-check-site.sh` に例を足す
+- main へ push すると、Cloudflare の Workers Builds が `scripts/build-site.sh` で組み立て、`scripts/check-site.sh` の検査が通ったときだけデプロイする（設定は `wrangler.jsonc`）。本番以外のブランチの Preview は作らない
+- 組み立てに要るファイルを `site/` の外に足したら、Workers Builds の build watch paths にも足す。漏れると、そのファイルだけを変えた push でデプロイが走らない
+- 画面や機能を変えたら、紹介ページの文と画像も見て直す。文は [public-writing.md](public-writing.md) に従う
+- `site/style.css` の `lp-common` の印から印までは、作者のほかの製品と共通の CSS の写し。ここだけを直さない。色は `Theme.kt` の暗い表示と同じ値なので、そちらを変えたら合わせる
+
 ## リリース
 
 この節はメンテナ向け（署名鍵を持ち、リリースを出す人）。コントリビューターは読まなくてよい。
