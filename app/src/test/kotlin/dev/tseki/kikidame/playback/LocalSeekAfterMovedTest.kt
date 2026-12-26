@@ -25,6 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -35,6 +36,7 @@ import kotlin.time.Instant
 /**
  * 遷移で入った回の手元の保存位置への移動（[ResumeOnTransition]）は、DB を読み終える前に誰か（▶ の読み込み [ReadBeforePlayPlayer]、
  * 人のシーク）が位置を動かしていたら行わない。DB の読み出しと取得元の読み込みのどちらが先に終わっても、▶ で採った取得元の位置で鳴る。
+ * 取得元の読み込みを待っている間に人が動かした位置も、取得元の位置で上書きしない（ADR 0020）。
  * 再生サービスと同じく、セッションに渡す包みと、中の ExoPlayer に付けた [ResumeOnTransition] をつなぐ。
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -237,5 +239,149 @@ class LocalSeekAfterMovedTest {
         settle()
 
         assertEquals("2" to userPosition.inWholeMilliseconds, seeks.last())
+    }
+
+    /** ADR 0020: 遷移で入り、取得元の読み込みを待っている間に人がシークしたら、採ると決まっても取得元の位置へ移らない。 */
+    @Test
+    fun aSeekWhileReadingTheServerIsNotOverwritten() = runTest(StandardTestDispatcher()) {
+        val player = load(playing = true)
+        val read = CompletableDeferred<PlaybackState?>().also { answers[EpisodeId(2)] = it }
+
+        player.seekToNextMediaItem()
+        settle()
+        assertEquals("2" to localPosition.inWholeMilliseconds, seeks.last())
+        player.seekTo(userPosition.inWholeMilliseconds)
+        settle()
+        read.complete(state(2, serverPosition))
+        settle()
+
+        assertEquals("2" to userPosition.inWholeMilliseconds, seeks.last())
+        assertTrue(inner.playWhenReady)
+    }
+
+    /** ADR 0020: 手元の保存位置を読み終える前のシークも、取得元の位置で上書きしない。 */
+    @Test
+    fun aSeekBeforeTheDatabaseIsReadIsNotOverwrittenByTheServer() = runTest(StandardTestDispatcher()) {
+        val player = load(playing = true)
+        val db = CompletableDeferred<Unit>().also { dbGates[EpisodeId(2)] = it }
+        answers[EpisodeId(2)] = CompletableDeferred(state(2, serverPosition))
+
+        player.seekToNextMediaItem()
+        settle()
+        player.seekTo(userPosition.inWholeMilliseconds)
+        settle()
+        db.complete(Unit)
+        settle()
+
+        assertEquals("2" to userPosition.inWholeMilliseconds, seeks.last())
+    }
+
+    /** ADR 0020: 再生中の差し替えで入った回でも同じ。 */
+    @Test
+    fun aSeekWhileReadingAfterAReplaceIsNotOverwritten() = runTest(StandardTestDispatcher()) {
+        val player = load(playing = true)
+        val read = CompletableDeferred<PlaybackState?>().also { answers[EpisodeId(3)] = it }
+
+        player.setMediaItems(items(3, 4), 0, localPosition.inWholeMilliseconds)
+        settle()
+        player.seekTo(userPosition.inWholeMilliseconds)
+        settle()
+        read.complete(state(3, serverPosition))
+        settle()
+
+        assertEquals("3" to userPosition.inWholeMilliseconds, seeks.last())
+    }
+
+    /** 今と変わらない: 誰も動かしていなければ、手元の保存位置へ移った後でも取得元の位置へ移る。 */
+    @Test
+    fun theServerPositionIsTakenWhenNobodyMoved() = runTest(StandardTestDispatcher()) {
+        val player = load(playing = true)
+        val read = CompletableDeferred<PlaybackState?>().also { answers[EpisodeId(2)] = it }
+
+        player.seekToNextMediaItem()
+        settle()
+        assertEquals("2" to localPosition.inWholeMilliseconds, seeks.last())
+        read.complete(state(2, serverPosition))
+        settle()
+
+        assertEquals("2" to serverPosition.inWholeMilliseconds, seeks.last())
+    }
+
+    /** ADR 0020: 読んでいる間に別の回へ移って戻ったのは「動かした」に数えない。前の読み込みで採った位置へ移る。 */
+    @Test
+    fun leavingAndReturningWhileReadingStillMovesToTheServerPosition() = runTest(StandardTestDispatcher()) {
+        val player = load(playing = true)
+        val first = CompletableDeferred<PlaybackState?>().also { answers[EpisodeId(2)] = it }
+
+        player.seekToNextMediaItem()
+        settle()
+        player.seekTo(userPosition.inWholeMilliseconds)
+        settle()
+        player.seekToPreviousMediaItem()
+        settle()
+        // 入り直した後の読み込みは、前の読み込みが手元に入れた値と同じなので採らない
+        answers[EpisodeId(2)] = CompletableDeferred<PlaybackState?>(value = null)
+        player.seekToNextMediaItem()
+        settle()
+        first.complete(state(2, serverPosition))
+        settle()
+
+        assertEquals("2" to serverPosition.inWholeMilliseconds, seeks.last())
+    }
+
+    /** ADR 0020: ▶ の直前の読み込みを待っている間に人がシークしたら、読み終わりを待って、動かした位置から鳴らす。 */
+    @Test
+    fun aSeekWhileWaitingForPlayIsNotOverwritten() = runTest(StandardTestDispatcher()) {
+        val player = load(playing = false)
+        val read = CompletableDeferred<PlaybackState?>().also { answers[EpisodeId(1)] = it }
+
+        player.play()
+        settle()
+        player.seekTo(userPosition.inWholeMilliseconds)
+        settle()
+        assertFalse(inner.playWhenReady)
+        read.complete(state(1, serverPosition))
+        settle()
+
+        assertEquals("1" to userPosition.inWholeMilliseconds, seeks.last())
+        assertTrue(inner.playWhenReady)
+    }
+
+    /** ADR 0020: ▶ を待っている間に別の回へ移って戻ったのは「動かした」に数えない。 */
+    @Test
+    fun leavingAndReturningWhileWaitingForPlayStillMovesToTheServerPosition() = runTest(StandardTestDispatcher()) {
+        val player = load(playing = false)
+        val read = CompletableDeferred<PlaybackState?>().also { answers[EpisodeId(1)] = it }
+
+        player.play()
+        settle()
+        player.seekTo(userPosition.inWholeMilliseconds)
+        settle()
+        player.seekToNextMediaItem()
+        settle()
+        answers[EpisodeId(1)] = CompletableDeferred<PlaybackState?>(value = null)
+        // 待っている間は包みの使えるコマンドが ▶ の時点のままで「前へ」が効かないので、回を指して戻る
+        player.seekToDefaultPosition(0)
+        settle()
+        read.complete(state(1, serverPosition))
+        settle()
+
+        assertEquals("1" to serverPosition.inWholeMilliseconds, seeks.last())
+        assertTrue(inner.playWhenReady)
+    }
+
+    /** 対象外（ADR 0010 の決定 5 のまま）: ▶ を押す前に動かした位置は、▶ の直前に読んで採れば取得元の位置になる。 */
+    @Test
+    fun aSeekBeforePlayDoesNotPreventTakingTheServerPosition() = runTest(StandardTestDispatcher()) {
+        val player = load(playing = false)
+        answers[EpisodeId(1)] = CompletableDeferred(state(1, serverPosition))
+
+        player.seekTo(userPosition.inWholeMilliseconds)
+        settle()
+        player.play()
+        settle()
+
+        assertEquals("1" to serverPosition.inWholeMilliseconds, seeks.last())
+        assertTrue(inner.playWhenReady)
     }
 }
