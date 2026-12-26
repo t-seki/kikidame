@@ -26,6 +26,11 @@ import kotlinx.coroutines.launch
  * ▶ の読み込み（[ReadBeforePlayPlayer]）が別々に走り、取得元の読み込みが先に終わると、採った位置を手元の位置で上書きしてしまうため。
  * ▶ の側が中の [player] へ seekTo して [Player.DISCONTINUITY_REASON_SEEK] が出ることに頼る（▶ の側を変えるときはここも見る）。
  *
+ * 入った回で手元の保存位置の扱いが決まるまで（読み出して、移るか移らないかが済むまで）は、[isResumePending] が真になる。
+ * その間のプレイヤーの位置は回の先頭で、聴いた位置ではないので、[PositionPersister] は保存しない。保存すると行が未送信になり、
+ * 取得元で進んだ位置より手元が新しいとみなされる（[PlaybackSharingRules.decide]）。同じ回の中でほかから位置が動かされたら、
+ * その位置は聴く人が選んだものなので、すぐに偽になる。
+ *
  * [session] はセッションに渡した包み（[ReadBeforePlayPlayer]）。▶ の読み込みを待っている間、中の [player] の playWhenReady はまだ偽だが、
  * 包みは立てて見せる。待っている間に入った回を「鳴らしていない」とみなすと、待ちが明けたときに一度も読まれずに鳴るため、包みの値で見る。
  */
@@ -45,10 +50,20 @@ class ResumeOnTransition(
     /** このクラスがシークしている最中。discontinuity は [Player.seekTo] の中で届くので、その間のものは [moved] に数えない。 */
     private var seeking = false
 
+    /** 手元の保存位置の扱いが済んでいない回。遷移ごとに作り直すので、前の遷移の読み出しが後の遷移の分を下ろすことはない。 */
+    private var pending: Pending? = null
+
+    private class Pending(val episodeId: EpisodeId)
+
+    fun isResumePending(episodeId: EpisodeId): Boolean = pending?.episodeId == episodeId
+
     fun attach() = player.addListener(this)
     fun detach() = player.removeListener(this)
     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
-        if (reason == Player.DISCONTINUITY_REASON_SEEK && !seeking) moved = true
+        if (reason != Player.DISCONTINUITY_REASON_SEEK || seeking) return
+        moved = true
+        // 別の回へのシークでは下ろさない。通り過ぎる回の位置を PositionPersister がまだ尋ねる（リスナーの順に依らないように）
+        if (oldPosition.mediaItemIndex == newPosition.mediaItemIndex) pending = null
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -60,16 +75,24 @@ class ResumeOnTransition(
         if (replaced && episodeId == previous) return
         // 遷移のシーク（次へ・前へ・同じ並びの回を開く）の discontinuity は、この遷移より先に届いているので、ここで下ろす
         moved = false
+        pending = null
         if (episodeId == null) return
         // まだ鳴らさないなら、続く ▶ の読み込み（ReadBeforePlayPlayer）に任せる（遷移と ▶ で 2 回読まない。ADR 0019）
         val read = session.playWhenReady
         if (replaced && !read) return
         val runtime = EpisodeMediaItems.runtimeOf(mediaItem) ?: return
+        // 保存の側（PositionPersister）がこの遷移の後の isPlaying の変化を受ける前に立てる
+        val entering = if (replaced) null else Pending(episodeId)
+        pending = entering
         scope.launch {
-            if (!replaced) {
-                val saved = repository.get(episodeId)
-                // 読んでいる間に位置が動いていたら（▶ の読み込みが取得元の位置へ移った、人がシークした）、それを手元の位置で上書きしない
-                if (saved != null && !moved) seekTo(episodeId, saved.position, runtime, evenToStart = false)
+            if (entering != null) {
+                try {
+                    val saved = repository.get(episodeId)
+                    // 読んでいる間に位置が動いていたら（▶ の読み込みが取得元の位置へ移った、人がシークした）、それを手元の位置で上書きしない
+                    if (saved != null && !moved) seekTo(episodeId, saved.position, runtime, evenToStart = false)
+                } finally {
+                    if (pending === entering) pending = null
+                }
             }
             if (!read) return@launch
             val taken = runCatching { refresh(episodeId) }.getOrNull() ?: return@launch
