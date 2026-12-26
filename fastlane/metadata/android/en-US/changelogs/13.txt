@@ -1,0 +1,9 @@
+- New icon; the app name is now lowercase "kikidame"
+- Tidier lists
+- Get notified when synced episodes finish downloading in the background
+- Next now reaches episodes downloaded while you listen
+- Mark as played moved to the player's ⋮ menu
+- Fixed: playback could ignore newer progress from another device
+- Fixed: sync could delete episodes if a show's folder vanished midway
+- Faster sync for book libraries; images for single-episode shows
+- Fixed the player layout at large text sizes
