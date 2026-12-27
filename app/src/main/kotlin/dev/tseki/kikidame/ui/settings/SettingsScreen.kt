@@ -104,6 +104,20 @@ internal fun SessionState.Ready.lastSyncNote(): LastSyncNote? {
     }
 }
 
+/** 取得元に見つからない番組を消す行の中身。 */
+internal data class RemoveUnmatchedRow(val title: UiText, val supporting: UiText, val enabled: Boolean)
+
+/** 番組の数は名前に入れず補足に出す（名前を 1 行に収める）。同期の間は押せず、補足は数の代わりに理由を出す。 */
+internal fun removeUnmatchedRow(programCount: Int, isSyncing: Boolean) = RemoveUnmatchedRow(
+    title = UiText.Res(R.string.settings_remove_unmatched),
+    supporting = if (isSyncing) {
+        UiText.Res(R.string.settings_remove_unmatched_disabled)
+    } else {
+        UiText.Plural(R.plurals.settings_remove_unmatched_count, programCount)
+    },
+    enabled = !isSyncing,
+)
+
 /**
  * 電池の最適化の一覧の画面を開く Intent。権限は要らない（Play の方針で直接の除外は求められないため。ADR 0014）。
  * 一覧からこのアプリを探して外すのは利用者。
@@ -315,19 +329,16 @@ internal fun SettingsContent(
             )
             // 取得元に見つからない番組（消失・取得元 ID 無し）をまとめて消す。無ければ行ごと出さない。同期の間は押せない
             if (unmatched.programCount > 0) {
+                val row = removeUnmatchedRow(unmatched.programCount, isSyncing)
                 ListItem(
-                    modifier = Modifier.clickable(enabled = !isSyncing, onClick = onRemoveUnmatched),
+                    modifier = Modifier.clickable(enabled = row.enabled, onClick = onRemoveUnmatched),
                     headlineContent = {
                         Text(
-                            pluralStringResource(R.plurals.settings_remove_unmatched, unmatched.programCount, unmatched.programCount),
-                            color = if (isSyncing) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                            row.title.resolve(),
+                            color = if (row.enabled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
-                    supportingContent = if (isSyncing) {
-                        { Text(stringResource(R.string.settings_remove_unmatched_disabled)) }
-                    } else {
-                        null
-                    },
+                    supportingContent = { Text(row.supporting.resolve()) },
                 )
             }
             ListItem(

@@ -349,9 +349,10 @@
     <!-- Under the total of "Files on device". Opens the breakdown screen -->
     <string name="settings_storage_tap">Tap to see the breakdown</string>
     <!-- Row under "Files on device" (shown only when there are such programs). %1$d = number of programs -->
-    <plurals name="settings_remove_unmatched">
-        <item quantity="one">Remove programs not found on the source (%1$d program)</item>
-        <item quantity="other">Remove programs not found on the source (%1$d programs)</item>
+    <string name="settings_remove_unmatched">Remove programs not found on the source</string>
+    <plurals name="settings_remove_unmatched_count">
+        <item quantity="one">%1$d program</item>
+        <item quantity="other">%1$d programs</item>
     </plurals>
     <string name="settings_remove_unmatched_disabled">Available after the sync finishes</string>
     <string name="settings_remove_unmatched_title">Remove programs not found on the source?</string>
