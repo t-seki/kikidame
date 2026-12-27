@@ -1,0 +1,3 @@
+- Fixed: connecting to Jellyfin or loading its libraries could sometimes fail
+- Fixed: the title and back arrow overlapped the clock when the keyboard was open on the connection screens
+- Settings: "Remove programs not found on the source" now shows the number of programs on the line below
