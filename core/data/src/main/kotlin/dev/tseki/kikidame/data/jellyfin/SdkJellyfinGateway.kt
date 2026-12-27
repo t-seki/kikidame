@@ -622,23 +622,30 @@ class SdkJellyfinGateway @Inject constructor(
         )
     }
 
-    /** SDK の例外を [SourceException] に正規化する（コルーチンの取り消しは包まずに通す。SDK が取り消しをそのまま投げるかは未確認）。原因の連鎖はログに残す（トークンは含まれない）。 */
-    internal suspend fun <T> call(block: suspend () -> T): T = try {
-        block()
-    } catch (e: SourceException) {
-        throw e
-    } catch (e: CancellationException) {
-        // コルーチンの取り消しは失敗ではない。Failed に包むと、取り消された同期が失敗の文言になり、取り消しが伝わらない
-        throw e
-    } catch (e: Exception) {
-        Log.w(TAG, "server call failed: ${e.causeChain()}")
-        throw when (e) {
-            is InvalidStatusException ->
-                if (e.status == 401 || e.status == 403) SourceException.Unauthorized(e) else SourceException.Failed("HTTP ${e.status}", e)
-            is TimeoutException, is SecureConnectionException, is IOException -> SourceException.Unreachable(e)
-            is ApiClientException ->
-                if (e.cause is IOException) SourceException.Unreachable(e) else SourceException.Failed(e.message ?: "api error", e)
-            else -> SourceException.Failed(e.message ?: e::class.simpleName ?: "error", e)
+    /**
+     * サーバーを呼ぶ処理を [Dispatchers.IO] で動かし、SDK の例外を [SourceException] に正規化する（コルーチンの取り消しは包まずに通す。SDK が取り消しをそのまま投げるかは未確認）。
+     * SDK は応答の本文を呼び出し元のスレッドで読むので、移さないと、メインスレッドから呼んで本文が遅れて届いたときに `NetworkOnMainThreadException` になる。
+     * 原因の連鎖はログに残す（トークンは含まれない）。
+     */
+    internal suspend fun <T> call(block: suspend () -> T): T = withContext(Dispatchers.IO) {
+        // 変換は切り替えの内側で行う。外側で受けると、テストの環境ではコルーチンがスタックを補うために例外を写し、`cause` を見る分類が変わる
+        try {
+            block()
+        } catch (e: SourceException) {
+            throw e
+        } catch (e: CancellationException) {
+            // コルーチンの取り消しは失敗ではない。Failed に包むと、取り消された同期が失敗の文言になり、取り消しが伝わらない
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "server call failed: ${e.causeChain()}")
+            throw when (e) {
+                is InvalidStatusException ->
+                    if (e.status == 401 || e.status == 403) SourceException.Unauthorized(e) else SourceException.Failed("HTTP ${e.status}", e)
+                is TimeoutException, is SecureConnectionException, is IOException -> SourceException.Unreachable(e)
+                is ApiClientException ->
+                    if (e.cause is IOException) SourceException.Unreachable(e) else SourceException.Failed(e.message ?: "api error", e)
+                else -> SourceException.Failed(e.message ?: e::class.simpleName ?: "error", e)
+            }
         }
     }
 
