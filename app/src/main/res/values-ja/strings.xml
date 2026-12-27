@@ -258,8 +258,9 @@
     <string name="settings_section_download">ダウンロード</string>
     <string name="settings_storage">手元のファイル</string>
     <string name="settings_storage_tap">タップで内訳を見る</string>
-    <plurals name="settings_remove_unmatched">
-        <item quantity="other">取得元に見つからない番組を手元から削除（%1$d 番組）</item>
+    <string name="settings_remove_unmatched">取得元に見つからない番組を手元から削除</string>
+    <plurals name="settings_remove_unmatched_count">
+        <item quantity="other">%1$d 番組</item>
     </plurals>
     <string name="settings_remove_unmatched_disabled">同期が終わると使えます。</string>
     <string name="settings_remove_unmatched_title">取得元に見つからない番組を手元から削除</string>
